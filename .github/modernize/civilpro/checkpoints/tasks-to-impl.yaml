@@ -1,0 +1,223 @@
+metadata:
+  generated: "2026-12-25"
+  source_tasks: ".github/modernize/civilpro/plan.md#Active task breakdown"
+  last_updated: "2026-12-25"
+
+summary:
+  total_tasks: 5
+  completed_tasks: 4
+  in_progress_tasks: 0
+  pending_tasks: 1
+  completion_percentage: 80.0
+
+tasks:
+  - task_id: "T001"
+    description: "Establish foundation and additive project schema."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "main.py"
+          changes:
+            - change_type: "modified"
+              description: "Added safe additive project schema initialization and validation."
+        - file: "models.py"
+          changes:
+            - change_type: "modified"
+              description: "Added validated project metadata while retaining legacy JSON fields."
+        - file: "tests/test_app.py"
+          changes:
+            - change_type: "modified"
+              description: "Added migration and regression tests."
+    verification:
+      build_passed: true
+      test_results:
+        command: ".venv/bin/python -m unittest discover -s tests -v"
+        passed: 10
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Current full unittest suite includes the migration regression."
+    upstream_trace:
+      plan_item: "Phase 1"
+      requirements: ["REQ-001", "REQ-002"]
+      full_trace: "REQ-001/REQ-002 -> Phase 1 -> T001 -> main.py, models.py, tests/test_app.py"
+
+  - task_id: "T002"
+    description: "Build dashboard and project create/edit."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "main.py"
+          changes:
+            - change_type: "modified"
+              description: "Added truthful dashboard aggregation and project metadata API behavior."
+        - file: "index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added responsive dashboard, project form, search, and status filtering."
+        - file: "tests/test_app.py"
+          changes:
+            - change_type: "modified"
+              description: "Added project validation and dashboard aggregation tests."
+    verification:
+      build_passed: true
+      test_results:
+        command: ".venv/bin/python -m unittest discover -s tests -v"
+        passed: 10
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Dashboard metrics are derived from persisted records; unbuilt domains remain unavailable."
+    upstream_trace:
+      plan_item: "Phase 1 and Phase 2"
+      requirements: ["REQ-001", "REQ-002"]
+      full_trace: "REQ-001/REQ-002 -> Phase 1/2 -> T002 -> main.py, index.html, tests/test_app.py"
+
+  - task_id: "T003"
+    description: "Implement confirmed, safe project deletion."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "main.py"
+          changes:
+            - change_type: "modified"
+              description: "Added safe upload staging, project deletion, and rollback restoration."
+        - file: "index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added user confirmation and delete-result handling."
+        - file: "tests/test_app.py"
+          changes:
+            - change_type: "modified"
+              description: "Covered deletion, path containment, and database failure restoration."
+        - file: ".github/modernize/civilpro/batch-report.yaml"
+          changes:
+            - change_type: "created"
+              description: "Recorded implementation, validation, and endpoint evidence."
+    verification:
+      build_passed: true
+      test_results:
+        command: ".venv/bin/python -m unittest discover -s tests -v"
+        passed: 10
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Live POST/DELETE/GET smoke test passed; database failure test proves staged-file recovery."
+    upstream_trace:
+      plan_item: "Phase 2"
+      requirements: ["REQ-003"]
+      full_trace: "REQ-003 -> Phase 2 -> T003 -> main.py, index.html, tests/test_app.py"
+
+  - task_id: "T004"
+    description: "Add drawing floor/revision metadata and project-scoped listing/download."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "models.py"
+          changes:
+            - change_type: "modified"
+              description: "Added normalized project-owned DrawingDocument records."
+        - file: "main.py"
+          changes:
+            - change_type: "modified"
+              description: "Added floor/revision upload metadata, project-scoped listing/download, containment checks, and commit-failure cleanup."
+        - file: "index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added floor/revision inputs and a project-scoped drawing revision list with download links."
+        - file: "tests/test_app.py"
+          changes:
+            - change_type: "modified"
+              description: "Covered revisions, project isolation, managed downloads, legacy compatibility, and failed-commit cleanup."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Documented drawing metadata and listing/download routes."
+        - file: ".backups/civilpro-pre-drawing-documents-20261225.tar.gz"
+          changes:
+            - change_type: "created"
+              description: "Backed up source, local database, and uploads before drawing changes."
+    verification:
+      build_passed: true
+      test_results:
+        command: ".venv/bin/python -m unittest discover -s tests -v"
+        passed: 15
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Unittest suite passed; JavaScript parsed; Pylance diagnostics clean; browser showed revision controls and project list."
+    upstream_trace:
+      plan_item: "Phase 3"
+      requirements: ["REQ-004"]
+      full_trace: "REQ-004 -> Phase 3 -> T004 -> models.py, main.py, index.html, tests/test_app.py"
+
+  - task_id: "T005"
+    description: "Add browser viewing, scale calibration, and manual measurements."
+    status: "pending"
+    implementation:
+      files_changed: []
+    verification:
+      build_passed: false
+      test_results:
+        command: ""
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Depends on project-scoped drawing document management."
+    upstream_trace:
+      plan_item: "Phase 3"
+      requirements: ["REQ-005"]
+      full_trace: "REQ-005 -> Phase 3 -> T005 -> pending"
+
+pending_tasks:
+  - task_id: "T005"
+    description: "Add browser viewing, scale calibration, and manual measurements."
+    blocked_by: ["T004"]
+    priority: "P1"
+
+untracked_changes: []
+
+traceability_chain:
+  - chain_id: "TRACE-REQ-001"
+    requirement: "REQ-001"
+    plan_phase: "Phase 1 and Phase 2"
+    plan_item: "Truthful dashboard summary"
+    tasks: ["T001", "T002"]
+    files: ["main.py", "index.html", "tests/test_app.py"]
+    status: "complete"
+  - chain_id: "TRACE-REQ-002"
+    requirement: "REQ-002"
+    plan_phase: "Phase 1 and Phase 2"
+    plan_item: "Project create and edit"
+    tasks: ["T001", "T002"]
+    files: ["main.py", "models.py", "index.html", "tests/test_app.py"]
+    status: "complete"
+  - chain_id: "TRACE-REQ-003"
+    requirement: "REQ-003"
+    plan_phase: "Phase 2"
+    plan_item: "Confirmed project deletion"
+    tasks: ["T003"]
+    files: ["main.py", "index.html", "tests/test_app.py"]
+    status: "complete"
+  - chain_id: "TRACE-REQ-004"
+    requirement: "REQ-004"
+    plan_phase: "Phase 3"
+    plan_item: "Drawing revision and floor metadata"
+    tasks: ["T004"]
+    files: ["models.py", "main.py", "index.html", "tests/test_app.py"]
+    status: "complete"
+  - chain_id: "TRACE-REQ-005"
+    requirement: "REQ-005"
+    plan_phase: "Phase 3"
+    plan_item: "Browser viewing and manual measurement"
+    tasks: ["T005"]
+    files: []
+    status: "pending"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "T005 remains pending; in-browser viewing, scale calibration, and manual measurement are not implemented."
+  blocking_issues: []

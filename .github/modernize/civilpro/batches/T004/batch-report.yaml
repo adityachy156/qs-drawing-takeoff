@@ -1,0 +1,129 @@
+batch_id: "B04"
+completed_tasks: ["T004"]
+blocked_tasks: []
+required_endpoints:
+  - method: POST
+    path: "/api/projects/{pid}/drawings"
+    source: "REQ-004"
+    status: "implemented"
+  - method: GET
+    path: "/api/projects/{pid}/drawings"
+    source: "REQ-004"
+    status: "implemented"
+  - method: GET
+    path: "/api/projects/{pid}/drawings/{drawing_id}/file"
+    source: "REQ-004"
+    status: "implemented"
+files_changed:
+  T004:
+    - file: "models.py"
+      change_type: "modified"
+      description: "Added indexed, project-owned DrawingDocument persistence for uploaded drawing revisions."
+    - file: "main.py"
+      change_type: "modified"
+      description: "Added required revision/optional floor upload metadata, list/download routes, ownership checks, managed-path validation, and upload rollback cleanup."
+    - file: "index.html"
+      change_type: "modified"
+      description: "Added floor/revision inputs and a selected-project revision list with download links."
+    - file: "tests/test_app.py"
+      change_type: "modified"
+      description: "Tested multiple revisions, project isolation, managed file downloads, legacy compatibility, and failed-commit cleanup."
+    - file: "README.md"
+      change_type: "modified"
+      description: "Documented drawing metadata fields and listing/download API routes."
+    - file: ".github/modernize/civilpro/plan.md"
+      change_type: "modified"
+      description: "Marked T004 and REQ-004 complete; recorded T005 as the next drawing task."
+    - file: ".github/modernize/civilpro/feature-spec.md"
+      change_type: "modified"
+      description: "Clarified revision, floor, non-overwrite, project scope, and legacy compatibility criteria."
+    - file: ".github/modernize/civilpro/checkpoints/tasks-to-impl.yaml"
+      change_type: "modified"
+      description: "Updated task traceability and completion statistics."
+    - file: ".backups/civilpro-pre-drawing-documents-20261225.tar.gz"
+      change_type: "created"
+      description: "Backed up source, database, and uploads before implementation."
+    - file: ".github/modernize/rearchitecture/artifacts/data-model.md"
+      change_type: "modified"
+      description: "Documented the DrawingDocument entity and legacy JSON compatibility."
+    - file: ".github/modernize/rearchitecture/artifacts/project-structure.md"
+      change_type: "modified"
+      description: "Updated persistence and implemented functional-area inventory."
+    - file: ".github/modernize/rearchitecture/artifacts/architecture_index.md"
+      change_type: "modified"
+      description: "Added project-scoped drawing list/download API routes."
+    - file: ".github/modernize/rearchitecture/artifacts/unit_graph.yaml"
+      change_type: "modified"
+      description: "Added new document API signatures and corrected source anchors."
+    - file: ".github/modernize/rearchitecture/artifacts/wire_contracts.yaml"
+      change_type: "modified"
+      description: "Specified upload metadata, project-scoped listing, download, and failure contracts."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/behavior.yaml"
+      change_type: "modified"
+      description: "Captured document persistence, path security, rollback, and error behavior."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/bindings.yaml"
+      change_type: "modified"
+      description: "Recorded the normalized persistence model and route bindings."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/unit_decomposition.yaml"
+      change_type: "modified"
+      description: "Updated the drawing upload split candidate source range."
+    - file: ".github/modernize/rearchitecture/artifacts/units/web-dashboard/behavior.yaml"
+      change_type: "modified"
+      description: "Recorded revision selection, display, and download UI behavior."
+    - file: ".github/modernize/rearchitecture/artifacts/units/web-dashboard/bindings.yaml"
+      change_type: "modified"
+      description: "Added the selected-project drawing list/download route bindings."
+upstream_artifacts_consumed:
+  T004:
+    - artifact: ".github/modernize/civilpro/plan.md#Phase 3"
+      used_for: "Drawing revision metadata, document list/download scope, and preservation of existing upload analysis."
+    - artifact: ".github/modernize/civilpro/feature-spec.md#REQ-004"
+      used_for: "Acceptance criteria for floor/revision metadata, non-overwriting revisions, project isolation, and review status."
+    - artifact: ".github/modernize/rearchitecture/artifacts/data-model.md"
+      used_for: "Existing Project schema and additive persistence constraints."
+    - artifact: ".github/modernize/rearchitecture/artifacts/wire_contracts.yaml#Upload drawing"
+      used_for: "Existing upload extension/size/fallback contract."
+evidence_mapping:
+  T004:
+    - upstream: ".github/modernize/civilpro/feature-spec.md#REQ-004"
+      output: "models.py#DrawingDocument and main.py#upload"
+      evidence: "Tested required revision labels, user-entered floor labels, unique internal storage for repeated filenames, and persisted review-required status."
+    - upstream: ".github/modernize/civilpro/feature-spec.md#REQ-004"
+      output: "main.py#list_project_drawings and main.py#download_project_drawing"
+      evidence: "Tested project isolation, successful downloads, and rejection of external managed-path files."
+    - upstream: ".github/modernize/civilpro/feature-spec.md#REQ-004"
+      output: "index.html#renderDrawingList"
+      evidence: "Browser reload showed the revision controls and project drawing list; JavaScript parsed successfully."
+traceability:
+  - requirement: "REQ-004"
+    plan_item: "Phase 3 — Drawing management and measurement"
+    task: "T004"
+    files: ["models.py", "main.py", "index.html", "tests/test_app.py", "README.md"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: "MEDIUM"
+    message: "Project APIs remain unauthenticated in the local workspace; role-based authorization is deferred to Phase 13."
+  - severity: "LOW"
+    message: "In-browser viewing, scale calibration, and manual measurements are still pending T005."
+test_results:
+  T004:
+    command: ".venv/bin/python -m unittest discover -s tests -v"
+    passed: 15
+    failed: 0
+    skipped: 0
+    failures: []
+endpoint_probes:
+  - method: POST
+    path: "/api/projects/{pid}/drawings"
+    status: 200
+    result: "PASS: TestClient upload persisted revision metadata with AI fallback configured off."
+  - method: GET
+    path: "/api/projects/{pid}/drawings"
+    status: 200
+    result: "PASS: TestClient returned only the selected project's drawings."
+  - method: GET
+    path: "/api/projects/{pid}/drawings/{drawing_id}/file"
+    status: 200
+    result: "PASS: project-owned file downloaded; cross-project and outside-path requests returned expected 404."

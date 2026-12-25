@@ -1,0 +1,36 @@
+user_intent:
+  raw_request: "Transform the existing QS Drawing Takeoff application into CIVILPRO in verified phases, preserving existing working features."
+  inferred_acceptance:
+    - "Keep the current FastAPI application runnable."
+    - "Preserve project, drawing upload/analysis, takeoff, and XLSX behavior."
+    - "Add modules incrementally and never display fabricated calculations or records."
+  cleanup_required: false
+strategy: phased
+runtime_reachable:
+  - main.py
+  - models.py
+  - engine.py
+  - drawing.py
+  - excel.py
+  - index.html
+must_rewrite:
+  - path: main.py
+    reason: "Current API entry point must add validated project/dashboard behavior."
+  - path: models.py
+    reason: "Project metadata must be persisted without replacing existing JSON data."
+  - path: index.html
+    reason: "The current single page is the runtime UI and must become the CIVILPRO dashboard shell."
+copy_as_is:
+  - engine.py
+  - drawing.py
+  - excel.py
+legacy_allowed_to_remain:
+  - "Download-suffix duplicate copies such as main (1).py; they are not imported by the documented runtime."
+defer_cleanup:
+  - "Do not remove duplicate download copies until their provenance and user ownership are confirmed."
+  - "Do not replace the current calculation/analyzer/export implementations while adding dashboard foundations."
+full_rewrite_reason: null
+implementation_rule: >
+  Work by the declared phases. For the first implementation slice, change only the
+  files needed for project metadata, dashboard aggregation, UI shell, and tests;
+  preserve the current route contracts and do not infer rewrite scope from all files.

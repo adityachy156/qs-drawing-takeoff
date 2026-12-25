@@ -1,0 +1,20 @@
+{
+  "assumptions": {
+    "dry_volume_factor": 1.54,
+    "cement_bag_volume_cft": 1.25,
+    "concrete_ratio": [1, 1.5, 3],
+    "mortar_ratio": [1, 6],
+    "wastage_percent": 3
+  },
+  "footings": [
+    {"id":"F1","count":8,"length_ft":5,"width_ft":5,"thickness_ft":1.5,
+     "pcc_thickness_ft":0.33,"excavation_depth_ft":4}
+  ],
+  "columns": [{"id":"C1","count":8,"width_ft":0.75,"depth_ft":0.75,"height_ft":10}],
+  "beams": [{"id":"B1","count":4,"width_ft":0.75,"depth_ft":1.25,"length_ft":12}],
+  "slabs": [{"id":"S1","count":1,"length_ft":30,"width_ft":25,"thickness_ft":0.4167}],
+  "brickwork": [{"id":"BW1","count":1,"length_ft":120,"height_ft":10,"thickness_ft":0.75,
+                 "opening_deduction_cft":0,"brick_length_ft":0.75,"brick_width_ft":0.375,"brick_height_ft":0.25}],
+  "reinforcement": [{"element":"Footing bottom bars","diameter_mm":12,"number_of_bars":160,"cut_length_m":1.5}],
+  "rates": [{"description":"Excavation labour","quantity":160,"unit":"CFT","rate":8}]
+}

@@ -1,0 +1,33 @@
+unit: web-dashboard
+bindings:
+  - type: route-declaration
+    name: "GET /"
+    source_loc: "main.py:100"
+    target: "home"
+    must_appear_in_target: true
+    notes: "FastAPI serves the root HTML page."
+  - type: route-declaration
+    name: "DELETE /api/projects/{pid}"
+    source_loc: "main.py:239"
+    target: "delete_project"
+    must_appear_in_target: true
+    notes: "UI requires explicit confirmation before invoking project deletion."
+  - type: route-declaration
+    name: "GET /api/projects/{pid}/drawings"
+    source_loc: "main.py:344"
+    target: "list_project_drawings"
+    must_appear_in_target: true
+    notes: "The selected project controls which drawing revision records are shown."
+  - type: route-declaration
+    name: "GET /api/projects/{pid}/drawings/{drawing_id}/file"
+    source_loc: "main.py:352"
+    target: "download_project_drawing"
+    must_appear_in_target: true
+    notes: "The browser follows only project-scoped links returned by the API."
+  - type: convention
+    name: "DOM ids and inline event handlers"
+    source_loc: "index.html:278"
+    target: "Project, upload, calculation, navigation, and export controls"
+    must_appear_in_target: true
+    notes: "Browser interactions bind through element IDs and JavaScript event listeners."
+runtime_config: []

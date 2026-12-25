@@ -1,0 +1,58 @@
+unit: web-dashboard
+side_effects:
+  - source_loc: "index.html:300"
+    effect: "Loads persisted projects and dashboard aggregates from GET /api/projects and GET /api/dashboard."
+    must_preserve: true
+  - source_loc: "index.html:359"
+    effect: "Submits validated project form data to create or update a project, then refreshes the dashboard and project list."
+    must_preserve: true
+  - source_loc: "index.html:338"
+    effect: "Requires browser confirmation before deleting a project; refreshes project/dashboard state after successful deletion."
+    must_preserve: true
+  - source_loc: "index.html:408"
+    effect: "Uploads a drawing with user-entered floor/revision metadata and renders the analysis result."
+    must_preserve: true
+  - source_loc: "index.html:394"
+    effect: "Loads the selected project's drawing revision list and renders only its own records."
+    must_preserve: true
+  - source_loc: "index.html:289"
+    effect: "Renders project-scoped drawing metadata and links to the managed file download endpoint."
+    must_preserve: true
+  - source_loc: "index.html:430"
+    effect: "Submits takeoff JSON and renders persisted calculation results."
+    must_preserve: true
+branches:
+  - source_loc: "index.html:394"
+    condition: "No project is selected."
+    behavior: "Project detail load exits without issuing a request."
+    must_preserve: true
+  - source_loc: "index.html:408"
+    condition: "No project or drawing file has been selected."
+    behavior: "Show a status message and do not upload."
+    must_preserve: true
+  - source_loc: "index.html:359"
+    condition: "User cancels the project deletion confirmation."
+    behavior: "Do not send a DELETE request and leave the project unchanged."
+    must_preserve: true
+  - source_loc: "index.html:445"
+    condition: "No project is selected before workbook download."
+    behavior: "Show a status message and do not navigate."
+    must_preserve: true
+error_paths:
+  - source_loc: "index.html:239"
+    trigger: "API response is not successful."
+    outcome: "Throw response detail or a generic request error; callers display it in the page status."
+    contract: "HTTP response error detail is surfaced to the user."
+    must_preserve: true
+  - source_loc: "index.html:300"
+    trigger: "Initial project list request fails."
+    outcome: "Show the error in the status region."
+    contract: "No success-shaped empty-list fallback."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: "index.html:239"
+    scope: "Browser fetch requests complete asynchronously; the page waits for writes before reporting success."
+    isolation: "Not applicable"
+    must_preserve: true

@@ -1,0 +1,39 @@
+unit: http-api
+bindings:
+  - type: route-declaration
+    name: "FastAPI route decorators"
+    source_loc: "main.py:103"
+    target: "health, project, drawing list/download/upload, takeoff, and excel handlers"
+    must_appear_in_target: true
+    notes: "Handlers expose REST paths and FastAPI request/form/file binding."
+  - type: route-declaration
+    name: "GET project drawing list and file"
+    source_loc: "main.py:344"
+    target: "list_project_drawings, download_project_drawing"
+    must_appear_in_target: true
+    notes: "Both routes verify the requested project and managed upload path."
+  - type: persistence-model
+    name: "DrawingDocument"
+    source_loc: "models.py:24"
+    target: "drawingdocument table"
+    must_appear_in_target: true
+    notes: "Normalized project-owned drawing revision metadata and analysis; upload files remain under the managed uploads directory."
+runtime_config:
+  - key: "DATABASE_URL"
+    source_loc: "main.py:20"
+    source: env
+    default_value: "sqlite:///./qs_takeoff.db"
+    must_appear_in_target: true
+    notes: "Selects the SQLModel database connection."
+  - key: "OPENAI_API_KEY"
+    source_loc: "drawing.py:30"
+    source: env
+    default_value: "unset"
+    must_appear_in_target: true
+    notes: "Optional server-side drawing analysis credential; absence activates explicit text fallback."
+  - key: "OPENAI_MODEL"
+    source_loc: "drawing.py:45"
+    source: env
+    default_value: "gpt-4.1-mini"
+    must_appear_in_target: true
+    notes: "Optional server-side model override."

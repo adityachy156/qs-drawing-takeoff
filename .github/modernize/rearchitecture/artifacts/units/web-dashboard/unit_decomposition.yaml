@@ -1,0 +1,9 @@
+unit: web-dashboard
+commit: false
+candidate_splits:
+  - id: "index.html:145-202"
+    drivers: [concern_split]
+    rationale: "The single page interleaves project management, drawing uploads, quantity entry, and result presentation; later UI design may separate these concerns when workflows and navigation are settled."
+    source_slice:
+      file: index.html
+      lines: [145, 202]

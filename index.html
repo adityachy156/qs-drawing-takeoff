@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>CIVILPRO | Construction Management</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1c2b3a;background:#f3f6fa;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-width:320px}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .shell{min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:238px;background:#102a43;color:#d7e3ef;padding:24px 15px;display:flex;flex-direction:column;z-index:5}
+    .brand{padding:0 12px 25px;color:#fff;font-size:21px;font-weight:800;letter-spacing:.08em}
+    .brand small{display:block;color:#9eb4c9;font-size:10px;font-weight:500;letter-spacing:.14em;margin-top:5px}
+    .nav-label{padding:9px 12px 7px;color:#819ab1;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+    .nav a{display:flex;gap:12px;align-items:center;color:#c2d1df;text-decoration:none;padding:11px 12px;border-radius:8px;font-size:13px;margin:2px 0}
+    .nav a:hover,.nav a.active{background:#1d4668;color:#fff}
+    .nav-icon{width:18px;text-align:center;color:#70c3c0;font-size:16px}
+    .sidebar-note{margin-top:auto;padding:14px 12px;border-top:1px solid #29445d;color:#9eb4c9;font-size:11px;line-height:1.55}
+    .main{margin-left:238px;min-height:100vh}
+    .topbar{height:74px;padding:0 32px;background:#fff;border-bottom:1px solid #e5ebf1;display:flex;align-items:center;justify-content:space-between}
+    .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#72849a}
+    .top-title{margin:4px 0 0;font-size:19px;color:#132d46}
+    .top-actions{display:flex;align-items:center;gap:12px}
+    .user-chip{border-radius:20px;background:#edf4f7;color:#235263;padding:8px 12px;font-size:12px;font-weight:650}
+    .content{max-width:1450px;padding:26px 32px 48px;margin:auto}
+    .welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}
+    h1{font-size:24px;margin:0;color:#142e47}
+    .subtitle{color:#718096;font-size:13px;margin:6px 0 0}
+    .primary,.secondary,.danger{border:0;border-radius:7px;padding:10px 14px;font-weight:650;font-size:12px}
+    .primary{background:#087e8b;color:#fff}
+    .primary:hover{background:#066a75}
+    .secondary{background:#e8f0f5;color:#24445d}
+    .danger{background:#fff0ee;color:#aa4035}
+    .status-message{min-height:18px;margin:0 0 14px;color:#087e65;font-size:12px}
+    .status-message.error{color:#b43e35}
+    .section{scroll-margin-top:16px;margin:22px 0}
+    .section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+    h2{font-size:15px;margin:0;color:#1a334a}
+    .section-caption{font-size:11px;color:#77879a}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:13px}
+    .metric,.panel{background:#fff;border:1px solid #e4eaf0;border-radius:11px;box-shadow:0 2px 8px #183a5507}
+    .metric{padding:16px;min-height:112px}
+    .metric-label{color:#718096;font-size:11px;font-weight:600}
+    .metric-value{font-size:23px;font-weight:750;color:#18354c;margin-top:11px}
+    .metric-note{font-size:10px;color:#8a98a8;margin-top:4px}
+    .metric.teal{border-top:3px solid #16a2a3}.metric.blue{border-top:3px solid #4d86c6}.metric.orange{border-top:3px solid #e5a84b}.metric.violet{border-top:3px solid #9179c8}
+    .columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.85fr);gap:14px}
+    .panel{padding:17px}
+    .progress-list{display:grid;gap:13px}
+    .progress-row{display:grid;grid-template-columns:minmax(100px,1fr) 2fr 38px;align-items:center;gap:10px;font-size:11px}
+    .progress-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#40566b}
+    .progress-track{height:7px;background:#edf1f5;border-radius:8px;overflow:hidden}
+    .progress-fill{height:100%;background:#10a0a0;border-radius:8px}
+    .progress-value{text-align:right;color:#687b8f}
+    .empty{color:#8392a2;font-size:12px;padding:14px 0}
+    .availability{border:1px dashed #d5dfe8;background:#f8fafc;border-radius:8px;padding:13px;color:#718096;font-size:11px;line-height:1.5}
+    .drawing-list{display:grid;gap:9px}
+    .drawing-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eef2f5;font-size:11px}
+    .drawing-item:last-child{border-bottom:0}
+    .drawing-name{font-weight:650;color:#304b61;overflow-wrap:anywhere}
+    .drawing-meta{margin-top:4px;color:#8492a1}
+    .drawing-viewer{margin-top:18px;border:1px solid #dfe7ed;border-radius:9px;padding:14px;background:#f8fafc}
+    .viewer-toolbar,.viewer-controls,.viewer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .viewer-toolbar{justify-content:space-between;margin-bottom:10px}
+    .viewer-toolbar .field{display:flex;align-items:center;gap:7px;margin:0}
+    .viewer-toolbar label{margin:0;white-space:nowrap}
+    .viewer-toolbar input{width:82px}
+    .viewer-stage{position:relative;height:min(65vh,600px);min-height:300px;overflow:hidden;border-radius:7px;background:#243446;touch-action:none;user-select:none}
+    .viewer-stage.pan-mode{cursor:grab}.viewer-stage.pan-mode.dragging{cursor:grabbing}.viewer-stage.mark-mode{cursor:crosshair}
+    .viewer-sheet{position:absolute;left:50%;top:50%;transform-origin:center;box-shadow:0 2px 12px #0005}
+    .viewer-sheet img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+    .viewer-sheet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+    .viewer-sheet svg .calibration-line{stroke:#22c55e;stroke-width:3;vector-effect:non-scaling-stroke}
+    .viewer-sheet svg .measurement-shape{fill:#facc1533;stroke:#facc15;stroke-width:2;vector-effect:non-scaling-stroke}
+    .viewer-sheet svg .draft-point{fill:#fb923c;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+    .viewer-sheet svg .saved-point{fill:#38bdf8;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+    .viewer-controls{margin-top:12px}
+    .viewer-controls .field{min-width:145px;margin:0}
+    .viewer-controls .field.depth-field{max-width:145px}
+    .viewer-help{font-size:11px;color:#718096;line-height:1.5;margin:10px 0}
+    .measurement-list{display:grid;gap:7px;margin-top:12px}
+    .measurement-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e6ecf1;padding:9px 0;font-size:11px}
+    .measurement-row .muted{margin-top:3px}
+    .layout-2{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.5fr);gap:14px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 11px}
+    .field{margin:9px 0}
+    .field.full{grid-column:1/-1}
+    label{display:block;color:#66798c;font-size:10px;font-weight:650;margin-bottom:5px}
+    input,select,textarea{width:100%;border:1px solid #d5dee7;border-radius:6px;background:#fff;color:#20364a;padding:9px;font-size:12px}
+    input:focus,select:focus,textarea:focus{outline:2px solid #b7e5e3;border-color:#138e91}
+    textarea{min-height:260px;resize:vertical;font:11px ui-monospace,SFMono-Regular,Menlo,monospace}
+    .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+    .table-tools{display:flex;gap:8px;align-items:center}
+    .table-tools input,.table-tools select{width:auto;min-width:125px}
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:collapse;min-width:670px}
+    th{text-align:left;color:#7a8998;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:11px 9px;border-bottom:1px solid #e8edf2}
+    td{padding:11px 9px;border-bottom:1px solid #eef2f5;font-size:11px;color:#334c61}
+    .badge{display:inline-block;padding:4px 7px;border-radius:12px;font-size:9px;font-weight:700;background:#edf2f6;color:#576c7f;text-transform:capitalize}
+    .badge.in_progress{background:#e5f4f4;color:#087e83}.badge.completed{background:#eaf5e9;color:#397b3c}.badge.pending{background:#fff4df;color:#9b6b16}
+    .table-action{border:0;background:transparent;color:#087e8b;font-size:11px;font-weight:700}
+    .table-action.delete{color:#aa4035}
+    .row-actions{display:flex;align-items:center;gap:8px}
+    .file-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+    .notice{font-size:11px;line-height:1.55;color:#718096;background:#f6f9fb;border-radius:7px;padding:11px;margin:12px 0 0}
+    .report-card{display:flex;justify-content:space-between;align-items:center;gap:15px}
+    .muted{color:#8190a0;font-size:11px}
+    @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(140px,1fr))}.columns{grid-template-columns:1fr}}
+    @media(max-width:760px){.sidebar{position:static;width:auto;height:auto;padding:12px 14px}.brand{padding:4px 9px 12px}.nav-label,.sidebar-note{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav a{white-space:nowrap;padding:9px}.main{margin:0}.topbar{height:62px;padding:0 16px}.content{padding:20px 15px 34px}.layout-2{grid-template-columns:1fr}.welcome{align-items:flex-start;flex-direction:column}.user-chip{display:none}}
+    @media(max-width:430px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:12px;min-height:100px}.metric-value{font-size:19px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.table-tools{flex-wrap:wrap}.top-title{font-size:16px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">CIVILPRO<small>CONSTRUCTION MANAGEMENT</small></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="active" href="#dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+        <a href="#projects"><span class="nav-icon">▣</span>Projects</a>
+        <a href="#drawings"><span class="nav-icon">▤</span>Drawings</a>
+        <a href="#takeoff"><span class="nav-icon">⌗</span>Quantity takeoff</a>
+        <a href="#reports"><span class="nav-icon">▧</span>Reports</a>
+      </nav>
+      <div class="sidebar-note">Engineering outputs are estimates for review. Verify dimensions, units, mix design, and reinforcement against approved project documents.</div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">Construction workspace</div><div class="top-title">Project overview</div></div>
+        <div class="top-actions"><span class="user-chip">Local workspace</span></div>
+      </header>
+      <main class="content">
+        <div class="welcome" id="dashboard">
+          <div><h1>Good work starts with a clear view.</h1><p class="subtitle">Live project totals from saved records and reviewed takeoffs.</p></div>
+          <button class="primary" id="newProjectButton" type="button">＋ New project</button>
+        </div>
+        <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
+        <section class="section" aria-label="Project metrics">
+          <div class="metrics">
+            <article class="metric blue"><div class="metric-label">Total projects</div><div class="metric-value" id="totalProjects">0</div><div class="metric-note">Saved in this workspace</div></article>
+            <article class="metric teal"><div class="metric-label">Ongoing projects</div><div class="metric-value" id="ongoingProjects">0</div><div class="metric-note">Status: in progress</div></article>
+            <article class="metric violet"><div class="metric-label">Completed projects</div><div class="metric-value" id="completedProjects">0</div><div class="metric-note">Status: completed</div></article>
+            <article class="metric orange"><div class="metric-label">Pending projects</div><div class="metric-value" id="pendingProjects">0</div><div class="metric-note">Status: pending</div></article>
+            <article class="metric blue"><div class="metric-label">Estimated cost</div><div class="metric-value" id="estimatedCost">—</div><div class="metric-note" id="estimatedCostNote">Requires priced takeoff data</div></article>
+            <article class="metric teal"><div class="metric-label">Concrete quantity</div><div class="metric-value" id="concreteQuantity">—</div><div class="metric-note" id="concreteNote">Requires a saved takeoff</div></article>
+            <article class="metric violet"><div class="metric-label">Steel quantity</div><div class="metric-value" id="steelQuantity">—</div><div class="metric-note" id="steelNote">Requires a saved reinforcement schedule</div></article>
+            <article class="metric orange"><div class="metric-label">Material stock</div><div class="metric-value">Not tracked</div><div class="metric-note">Inventory module is not available yet</div></article>
+          </div>
+        </section>
+        <section class="section">
+          <div class="columns">
+            <article class="panel">
+              <div class="section-heading"><h2>Project progress</h2><span class="section-caption">Progress values recorded on each project</span></div>
+              <div id="progressList" class="progress-list"><div class="empty">Loading projects…</div></div>
+            </article>
+            <article class="panel">
+              <div class="section-heading"><h2>Workspace status</h2><span class="section-caption">No placeholder totals</span></div>
+              <div class="availability">Pending tasks, notifications, and saved report history are not tracked yet. Existing Excel reports can be downloaded from the Reports section after a takeoff is calculated.</div>
+              <div class="section-heading" style="margin-top:18px"><h2>Recent drawings</h2></div>
+              <div id="recentDrawings" class="drawing-list"><div class="empty">Loading drawings…</div></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="projects">
+          <div class="section-heading"><div><h2>Project management</h2><div class="section-caption">Create and update project details and progress.</div></div></div>
+          <div class="layout-2">
+            <article class="panel">
+              <h2 id="projectFormTitle">Create project</h2>
+              <form id="projectForm">
+                <input type="hidden" id="projectId">
+                <div class="form-grid">
+                  <div class="field full"><label for="projectName">Project name *</label><input id="projectName" maxlength="200" required placeholder="Residential building"></div>
+                  <div class="field"><label for="client">Client</label><input id="client" maxlength="200"></div>
+                  <div class="field"><label for="location">Location</label><input id="location" maxlength="300"></div>
+                  <div class="field"><label for="projectType">Building type</label><select id="projectType"><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="industrial">Industrial</option><option value="infrastructure">Infrastructure</option></select></div>
+                  <div class="field"><label for="projectStatus">Status</label><select id="projectStatus"><option value="pending">Pending</option><option value="in_progress">Ongoing</option><option value="completed">Completed</option></select></div>
+                  <div class="field"><label for="floors">Floors above ground</label><input id="floors" type="number" min="0" step="1" value="0"></div>
+                  <div class="field"><label for="progress">Progress (%)</label><input id="progress" type="number" min="0" max="100" step="1" value="0"></div>
+                  <div class="field"><label for="contractor">Contractor</label><input id="contractor" maxlength="200"></div>
+                  <div class="field"><label for="engineer">Engineer</label><input id="engineer" maxlength="200"></div>
+                  <div class="field"><label for="startDate">Start date</label><input id="startDate" type="date"></div>
+                  <div class="field"><label for="endDate">End date</label><input id="endDate" type="date"></div>
+                  <div class="field full"><label for="budget">Project budget (INR)</label><input id="budget" type="number" min="0" step="0.01" value="0"></div>
+                </div>
+                <div class="form-actions"><button class="primary" id="saveProjectButton" type="submit">Create project</button><button class="secondary" id="cancelEditButton" type="button" hidden>Cancel edit</button></div>
+              </form>
+            </article>
+            <article class="panel">
+              <div class="section-heading"><h2>Projects</h2><div class="table-tools"><input id="projectSearch" type="search" placeholder="Search projects" aria-label="Search projects"><select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="in_progress">Ongoing</option><option value="completed">Completed</option></select></div></div>
+              <div class="table-wrap"><table><thead><tr><th>Project</th><th>Type</th><th>Status</th><th>Progress</th><th>Budget</th><th>Action</th></tr></thead><tbody id="projectsTable"><tr><td colspan="6" class="muted">Loading projects…</td></tr></tbody></table></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="drawings">
+          <div class="section-heading"><div><h2>Drawing management</h2><div class="section-caption">Upload PDF, image, or DXF files to a project.</div></div></div>
+          <article class="panel">
+            <div class="file-row">
+              <div class="field"><label for="selectedProject">Project</label><select id="selectedProject"><option value="">Choose project</option></select></div>
+              <div class="field"><label for="category">Drawing category</label><select id="category"><option>architectural</option><option>structural</option><option>foundation</option><option>column</option><option>beam</option><option>slab</option><option>electrical</option><option>plumbing</option><option>elevation</option><option>section</option><option>site layout</option><option>schedule</option></select></div>
+              <div class="field"><label for="floorLabel">Floor / level</label><input id="floorLabel" maxlength="80" placeholder="Ground, Floor 1, B1"></div>
+              <div class="field"><label for="revisionLabel">Revision *</label><input id="revisionLabel" maxlength="80" required placeholder="A"></div>
+              <div class="field"><label for="drawingFile">Drawing file</label><input type="file" id="drawingFile" accept=".pdf,.jpg,.jpeg,.png,.dxf"></div>
+              <button class="primary" id="uploadButton" type="button">Upload &amp; analyze</button>
+            </div>
+            <div class="notice">AI extraction is optional and requires server-side OPENAI_API_KEY. Without it, the file is stored and the app clearly reports that extraction is unavailable. Verify all extracted dimensions before takeoff.</div>
+            <div class="section-heading" style="margin-top:18px"><h2>Project drawings and revisions</h2></div>
+            <div id="projectDrawings" class="drawing-list"><div class="empty">Select a project to view its drawings.</div></div>
+            <section id="drawingViewer" class="drawing-viewer" aria-label="Drawing viewer and measurement tools" hidden>
+              <div class="viewer-toolbar">
+                <strong id="viewerTitle">Drawing viewer</strong>
+                <div class="viewer-controls">
+                  <button class="secondary" id="closeViewer" type="button">Close viewer</button>
+                  <div class="field" id="viewerPageControl"><label for="viewerPage">PDF page</label><input id="viewerPage" type="number" min="1" step="1" value="1"><button class="secondary" id="loadViewerPage" type="button">Load</button></div>
+                  <button class="secondary" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+                  <button class="secondary" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
+                  <button class="secondary" id="rotateViewer" type="button">Rotate</button>
+                  <button class="secondary" id="resetViewer" type="button">Reset view</button>
+                  <button class="secondary" id="togglePan" type="button">Pan: off</button>
+                </div>
+              </div>
+              <div id="viewerStage" class="viewer-stage mark-mode" aria-label="Drawing page; click points to calibrate or measure">
+                <div id="viewerSheet" class="viewer-sheet"><img id="viewerImage" alt="Selected drawing page"><svg id="viewerOverlay" aria-hidden="true"></svg></div>
+              </div>
+              <p id="viewerHelp" class="viewer-help">Choose a mode, then click points on the drawing. Calibrate two known points before creating any scale-based measurement.</p>
+              <div class="viewer-controls">
+                <div class="field"><label for="measurementMode">Tool</label><select id="measurementMode"><option value="off">View only</option><option value="calibrate">Calibrate scale</option><option value="length">Measure length</option><option value="area">Measure area</option><option value="volume">Measure volume</option></select></div>
+                <div class="field"><label for="knownDistance">Known distance</label><input id="knownDistance" type="number" min="0.000001" step="any" placeholder="Distance between points"></div>
+                <div class="field"><label for="calibrationUnit">Distance unit</label><select id="calibrationUnit"><option value="ft">Feet</option><option value="in">Inches</option><option value="m">Meters</option><option value="cm">Centimeters</option><option value="mm">Millimeters</option></select></div>
+                <div class="field depth-field"><label for="measurementDepth">Volume depth</label><input id="measurementDepth" type="number" min="0.000001" step="any" placeholder="Depth in same unit"></div>
+                <div class="field"><label for="reviewerName">Reviewer name</label><input id="reviewerName" maxlength="120" placeholder="For approval"></div>
+                <button class="primary" id="saveViewerRecord" type="button">Save calibration</button>
+                <button class="secondary" id="clearViewerPoints" type="button">Clear points</button>
+              </div>
+              <div id="measurementList" class="measurement-list"><div class="empty">No saved scale or measurements on this page.</div></div>
+              <div class="notice">Measurements are derived from manually selected points and a user-entered scale. They remain unverified until a reviewer explicitly approves them; they are not certified quantities.</div>
+            </section>
+            <pre id="drawingAnalysis" class="empty">No drawing uploaded in this session.</pre>
+          </article>
+        </section>
+
+        <section class="section" id="takeoff">
+          <div class="section-heading"><div><h2>Verified quantity takeoff</h2><div class="section-caption">Example input is editable; calculations are saved to the selected project.</div></div></div>
+          <article class="panel">
+            <div class="field"><label for="takeoffInput">Takeoff JSON (dimensions in feet unless specified)</label><textarea id="takeoffInput" spellcheck="false"></textarea></div>
+            <div class="form-actions"><button class="primary" id="calculateButton" type="button">Calculate quantities</button><button class="secondary" id="downloadExcelButton" type="button">Download Excel workbook</button></div>
+            <div class="notice">Steel weight uses only supplied bar diameters, counts, and verified cut lengths. This tool does not perform structural design or certify safety.</div>
+            <div class="section-heading" style="margin-top:18px"><h2>Calculation result</h2></div>
+            <pre id="calculationResult" class="empty">No calculation yet.</pre>
+          </article>
+        </section>
+
+        <section class="section" id="reports">
+          <div class="section-heading"><div><h2>Reports</h2><div class="section-caption">Existing workbook export is available for projects with saved takeoffs.</div></div></div>
+          <article class="panel report-card"><div><h2>Quantity &amp; material workbook</h2><div class="muted">Excel report with Summary, Concrete, Masonry, Steel, BOQ, and Assumptions sheets.</div><div class="muted" style="margin-top:7px">Saved report history and PDF/CSV reports are planned, not implemented yet.</div></div><button class="primary" id="reportExcelButton" type="button">Download workbook</button></article>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    const sampleTakeoff = {
+      assumptions:{dry_volume_factor:1.54,cement_bag_volume_cft:1.25,concrete_ratio:[1,1.5,3],mortar_ratio:[1,6],wastage_percent:3},
+      footings:[{id:"F1",count:8,length_ft:5,width_ft:5,thickness_ft:1.5,pcc_thickness_ft:0.33,excavation_depth_ft:4}],
+      columns:[{id:"C1",count:8,width_ft:0.75,depth_ft:0.75,height_ft:10}],
+      beams:[{id:"B1",count:4,width_ft:0.75,depth_ft:1.25,length_ft:12}],
+      slabs:[{id:"S1",count:1,length_ft:30,width_ft:25,thickness_ft:0.4167}],
+      brickwork:[{id:"BW1",count:1,length_ft:120,height_ft:10,thickness_ft:0.75,opening_deduction_cft:0}],
+      reinforcement:[{element:"Footing bottom bars",diameter_mm:12,number_of_bars:160,cut_length_m:1.5}],
+      rates:[{description:"Excavation labour",quantity:160,unit:"CFT",rate:8}]
+    };
+    const $ = id => document.getElementById(id);
+    const money = new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
+    let projectRecords = [];
+    let drawingRecords = [];
+    let activeViewer = null;
+    let viewerDraftPoints = [];
+    let viewerPanning = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      })[character]);
+    }
+    function showStatus(message, isError=false) {
+      const el=$("statusMessage");
+      el.textContent=message;
+      el.classList.toggle("error",isError);
+    }
+    async function request(url, options={}) {
+      const response=await fetch(url,options);
+      const type=response.headers.get("content-type") || "";
+      const data=type.includes("application/json") ? await response.json() : await response.text();
+      if(!response.ok) throw new Error(data.detail || "Request failed");
+      return data;
+    }
+    function showMetric(id, metric, formatter, noteId) {
+      $(id).textContent=metric.available ? formatter(metric.value) : "—";
+      if(noteId) $(noteId).textContent=metric.available ? "Based on saved takeoff results" : "No matching saved calculation";
+    }
+    function renderDashboard(data) {
+      $("totalProjects").textContent=data.project_counts.total;
+      $("ongoingProjects").textContent=data.project_counts.ongoing;
+      $("completedProjects").textContent=data.project_counts.completed;
+      $("pendingProjects").textContent=data.project_counts.pending;
+      showMetric("estimatedCost",data.estimated_cost,value=>money.format(value),"estimatedCostNote");
+      showMetric("concreteQuantity",data.concrete_quantity_cft,value=>`${Number(value).toLocaleString()} CFT`,"concreteNote");
+      showMetric("steelQuantity",data.steel_quantity_kg,value=>`${Number(value).toLocaleString()} kg`,"steelNote");
+
+      const progress=$("progressList");
+      progress.innerHTML=data.project_progress.length ? data.project_progress.map(project=>`
+        <div class="progress-row">
+          <div class="progress-name" title="${escapeHtml(project.name)}">${escapeHtml(project.name)}</div>
+          <div class="progress-track" aria-label="${project.progress}% complete"><div class="progress-fill" style="width:${project.progress}%"></div></div>
+          <div class="progress-value">${project.progress}%</div>
+        </div>`).join("") : '<div class="empty">Create a project to see recorded progress.</div>';
+
+      const drawings=$("recentDrawings");
+      drawings.innerHTML=data.recent_drawings.length ? data.recent_drawings.map(item=>`
+        <div class="drawing-item"><div><div class="drawing-name">${escapeHtml(item.filename)}</div><div class="drawing-meta">${escapeHtml(item.project_name)} · ${escapeHtml(item.category || "uncategorized")}</div></div><div class="drawing-meta">${item.uploaded_at ? new Date(item.uploaded_at).toLocaleDateString() : "Older upload"}</div></div>`).join("") : '<div class="empty">No drawings uploaded yet.</div>';
+    }
+    function renderProjectTable() {
+      const query=$("projectSearch").value.trim().toLowerCase();
+      const status=$("statusFilter").value;
+      const visible=projectRecords.filter(project=>
+        (!status || project.status===status) &&
+        `${project.name} ${project.client} ${project.location}`.toLowerCase().includes(query)
+      );
+      $("projectsTable").innerHTML=visible.length ? visible.map(project=>`
+        <tr><td><strong>${escapeHtml(project.name)}</strong><div class="muted">${escapeHtml(project.location || project.client || "No location")}</div></td>
+          <td>${escapeHtml(project.project_type)}</td><td><span class="badge ${escapeHtml(project.status)}">${escapeHtml(project.status.replace("_"," "))}</span></td>
+          <td>${project.progress}%</td><td>${money.format(project.budget || 0)}</td>
+          <td><span class="row-actions"><button class="table-action" type="button" data-edit-project="${project.id}">Edit</button><button class="table-action delete" type="button" data-delete-project="${project.id}">Delete</button></span></td></tr>`).join("") : '<tr><td colspan="6" class="muted">No matching projects.</td></tr>';
+      const select=$("selectedProject");
+      const previous=select.value;
+      select.innerHTML='<option value="">Choose project</option>'+projectRecords.map(project=>
+        `<option value="${project.id}">${escapeHtml(project.name)} (G+${project.floors})</option>`).join("");
+      if(projectRecords.some(project=>String(project.id)===previous)) select.value=previous;
+    }
+    function renderDrawingList(drawings) {
+      drawingRecords=drawings;
+      const target=$("projectDrawings");
+      target.innerHTML=drawings.length ? drawings.map(drawing=>`
+        <div class="drawing-item">
+          <div>
+            <div class="drawing-name"><a href="${escapeHtml(drawing.download_url)}">${escapeHtml(drawing.filename)}</a></div>
+            <div class="drawing-meta">${escapeHtml(drawing.category || "uncategorized")} · ${escapeHtml(drawing.floor_label || "Floor unspecified")} · Revision ${escapeHtml(drawing.revision_label || "Unspecified")} · ${escapeHtml(drawing.review_status || "review_required")}</div>
+          </div>
+          <div class="row-actions">
+            ${Number.isInteger(drawing.id) && /\.(pdf|png|jpe?g)$/i.test(drawing.filename) ? `<button class="secondary" type="button" data-view-drawing="${drawing.id}">View &amp; measure</button>` : ""}
+            <span class="drawing-meta">${drawing.uploaded_at ? new Date(drawing.uploaded_at).toLocaleDateString() : "Older upload"}</span>
+          </div>
+        </div>`).join("") : '<div class="empty">No drawings uploaded for this project.</div>';
+    }
+    function currentPageCalibrations() {
+      return activeViewer?.calibrations.filter(item=>item.page_number===activeViewer.pageNumber) || [];
+    }
+    function activeCalibration() {
+      const calibrations=currentPageCalibrations();
+      return calibrations[calibrations.length-1] || null;
+    }
+    function updateViewerTransform() {
+      const sheet=$("viewerSheet");
+      if(!activeViewer) return;
+      sheet.style.transform=`translate(-50%,-50%) translate(${activeViewer.panX}px,${activeViewer.panY}px) scale(${activeViewer.zoom}) rotate(${activeViewer.rotation}deg)`;
+      const stage=$("viewerStage");
+      stage.classList.toggle("pan-mode",activeViewer.pan);
+      stage.classList.toggle("mark-mode",!activeViewer.pan && $("measurementMode").value!=="off");
+      stage.classList.toggle("dragging",Boolean(viewerPanning));
+      $("togglePan").textContent=`Pan: ${activeViewer.pan ? "on" : "off"}`;
+    }
+    function fitViewerImage() {
+      if(!activeViewer || !$("viewerImage").naturalWidth) return;
+      const stage=$("viewerStage");
+      const img=$("viewerImage");
+      const fit=Math.min((stage.clientWidth-40)/img.naturalWidth,(stage.clientHeight-40)/img.naturalHeight,1);
+      activeViewer.baseWidth=img.naturalWidth*fit;
+      activeViewer.baseHeight=img.naturalHeight*fit;
+      $("viewerSheet").style.width=`${activeViewer.baseWidth}px`;
+      $("viewerSheet").style.height=`${activeViewer.baseHeight}px`;
+      $("viewerOverlay").setAttribute("viewBox",`0 0 ${img.naturalWidth} ${img.naturalHeight}`);
+      updateViewerTransform();
+      renderViewerOverlay();
+    }
+    function appendViewerMarker(name,attributes) {
+      const element=document.createElementNS("http://www.w3.org/2000/svg",name);
+      for(const [key,value] of Object.entries(attributes)) element.setAttribute(key,String(value));
+      $("viewerOverlay").append(element);
+    }
+    function renderViewerOverlay() {
+      const overlay=$("viewerOverlay");
+      overlay.replaceChildren();
+      if(!activeViewer || !$("viewerImage").naturalWidth) return;
+      for(const calibration of currentPageCalibrations()) {
+        appendViewerMarker("line",{x1:calibration.point1.x,y1:calibration.point1.y,x2:calibration.point2.x,y2:calibration.point2.y,class:"calibration-line"});
+        for(const point of [calibration.point1,calibration.point2]) appendViewerMarker("circle",{cx:point.x,cy:point.y,r:7,class:"saved-point"});
+      }
+      for(const measurement of activeViewer.measurements.filter(item=>item.page_number===activeViewer.pageNumber)) {
+        const points=measurement.points.map(point=>`${point.x},${point.y}`).join(" ");
+        if(measurement.measurement_type==="length") {
+          appendViewerMarker("polyline",{points,class:"measurement-shape",fill:"none"});
+        } else {
+          appendViewerMarker("polygon",{points,class:"measurement-shape"});
+        }
+      }
+      if(viewerDraftPoints.length>1) {
+        const points=viewerDraftPoints.map(point=>`${point.x},${point.y}`).join(" ");
+        if($("measurementMode").value==="length") appendViewerMarker("polyline",{points,class:"measurement-shape",fill:"none"});
+        if(["area","volume"].includes($("measurementMode").value)) appendViewerMarker("polygon",{points,class:"measurement-shape"});
+      }
+      for(const point of viewerDraftPoints) appendViewerMarker("circle",{cx:point.x,cy:point.y,r:8,class:"draft-point"});
+    }
+    function unitLabel(measurement) {
+      return `${measurement.unit}${measurement.measurement_type==="area" ? "^2" : measurement.measurement_type==="volume" ? "^3" : ""}`;
+    }
+    function renderMeasurementList() {
+      const target=$("measurementList");
+      if(!activeViewer) return;
+      const calibrations=currentPageCalibrations();
+      const measurements=activeViewer.measurements.filter(item=>item.page_number===activeViewer.pageNumber);
+      const entries=[
+        ...calibrations.map(item=>`<div class="measurement-row"><div><strong>Scale calibration</strong><div class="muted">${Number(item.known_distance).toLocaleString()} ${escapeHtml(item.unit)} · Revision ${escapeHtml(item.source_revision)}</div></div><span class="badge">Page ${item.page_number}</span></div>`),
+        ...measurements.map(item=>`<div class="measurement-row"><div><strong>${escapeHtml(item.measurement_type)}: ${Number(item.value).toLocaleString(undefined,{maximumFractionDigits:3})} ${escapeHtml(unitLabel(item))}</strong><div class="muted">${escapeHtml(item.source_drawing)} · Rev ${escapeHtml(item.source_revision)} · ${item.verified ? `Verified by ${escapeHtml(item.reviewer_name)}` : "Review required"}</div></div><button class="secondary" type="button" data-review-measurement="${item.id}" data-verified="${item.verified}">${item.verified ? "Undo review" : "Mark reviewed"}</button></div>`)
+      ];
+      target.innerHTML=entries.join("") || '<div class="empty">No saved scale or measurements on this page.</div>';
+      renderViewerOverlay();
+    }
+    function updateViewerTool() {
+      const mode=$("measurementMode").value;
+      const button=$("saveViewerRecord");
+      button.textContent=mode==="calibrate" ? "Save calibration" : "Save measurement";
+      button.disabled=!activeViewer || mode==="off";
+      $("knownDistance").disabled=mode!=="calibrate";
+      $("calibrationUnit").disabled=mode!=="calibrate";
+      $("measurementDepth").disabled=mode!=="volume";
+      updateViewerTransform();
+      renderViewerOverlay();
+      $("viewerHelp").textContent=mode==="calibrate"
+        ? "Click two points with a known real-world distance. Enter that distance and its unit, then save the calibration."
+        : mode==="length"
+          ? "Click two points to measure a length. A scale calibration for this page is required."
+          : mode==="area" || mode==="volume"
+            ? `Click at least three points around a closed boundary. A scale calibration for this page is required${mode==="volume" ? "; enter depth in the same unit." : "."}`
+            : "View mode is active. Zoom, rotate, or turn on pan; choose a measurement tool to mark points.";
+    }
+    async function refreshViewerRecords() {
+      if(!activeViewer) return;
+      const records=await request(`/api/projects/${activeViewer.projectId}/drawings/${activeViewer.id}/measurements`);
+      activeViewer.calibrations=records.calibrations;
+      activeViewer.measurements=records.measurements;
+      renderMeasurementList();
+      updateViewerTool();
+    }
+    async function loadViewerPage(pageNumber) {
+      if(!activeViewer) return;
+      const page=Number(pageNumber);
+      if(!Number.isInteger(page) || page<1) { showStatus("Enter a valid drawing page number.",true); return; }
+      showStatus("");
+      activeViewer.pageNumber=page;
+      activeViewer.zoom=1;
+      activeViewer.rotation=0;
+      activeViewer.panX=0;
+      activeViewer.panY=0;
+      viewerDraftPoints=[];
+      $("viewerPage").value=page;
+      const base=`/api/projects/${activeViewer.projectId}/drawings/${activeViewer.id}`;
+      $("viewerImage").src=activeViewer.extension==="pdf" ? `${base}/pages/${page}` : `${base}/preview`;
+      try {
+        await refreshViewerRecords();
+      } catch(error) {
+        showStatus(error.message,true);
+      }
+    }
+    async function openDrawingViewer(drawing) {
+      const extension=drawing.filename.split(".").pop().toLowerCase();
+      activeViewer={
+        id:drawing.id,projectId:Number($("selectedProject").value),filename:drawing.filename,
+        revision:drawing.revision_label,extension,pageNumber:1,zoom:1,rotation:0,panX:0,panY:0,
+        pan:false,baseWidth:0,baseHeight:0,calibrations:[],measurements:[]
+      };
+      viewerDraftPoints=[];
+      $("drawingViewer").hidden=false;
+      $("viewerTitle").textContent=`${drawing.filename} · Revision ${drawing.revision_label || "Unspecified"}`;
+      $("viewerPageControl").hidden=extension!=="pdf";
+      $("measurementMode").value="off";
+      $("viewerImage").onload=fitViewerImage;
+      $("viewerImage").onerror=()=>showStatus("Drawing page could not be displayed.",true);
+      updateViewerTool();
+      $("drawingViewer").scrollIntoView({behavior:"smooth",block:"start"});
+      await loadViewerPage(1);
+    }
+    function viewerPoint(event) {
+      const stage=$("viewerStage");
+      const image=$("viewerImage");
+      const rect=stage.getBoundingClientRect();
+      const zoom=activeViewer.zoom;
+      const radians=activeViewer.rotation*Math.PI/180;
+      const screenX=(event.clientX-(rect.left+rect.width/2)-activeViewer.panX)/zoom;
+      const screenY=(event.clientY-(rect.top+rect.height/2)-activeViewer.panY)/zoom;
+      const x=activeViewer.baseWidth/2+screenX*Math.cos(radians)+screenY*Math.sin(radians);
+      const y=activeViewer.baseHeight/2-screenX*Math.sin(radians)+screenY*Math.cos(radians);
+      if(x<0 || y<0 || x>activeViewer.baseWidth || y>activeViewer.baseHeight) return null;
+      return {x:x/activeViewer.baseWidth*image.naturalWidth,y:y/activeViewer.baseHeight*image.naturalHeight};
+    }
+    async function saveViewerRecord() {
+      if(!activeViewer) return;
+      const mode=$("measurementMode").value;
+      if(mode==="calibrate") {
+        if(viewerDraftPoints.length!==2) { showStatus("Select exactly two calibration points on the drawing.",true); return; }
+        const knownDistance=Number($("knownDistance").value);
+        if(!Number.isFinite(knownDistance) || knownDistance<=0) { showStatus("Enter a positive known distance.",true); return; }
+        const url=`/api/projects/${activeViewer.projectId}/drawings/${activeViewer.id}/calibrations`;
+        try {
+          await request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+            page_number:activeViewer.pageNumber,point1:viewerDraftPoints[0],point2:viewerDraftPoints[1],
+            known_distance:knownDistance,unit:$("calibrationUnit").value
+          })});
+          viewerDraftPoints=[];
+          await refreshViewerRecords();
+          $("measurementMode").value="off";
+          updateViewerTool();
+          showStatus("Scale calibration saved. Measurements remain unverified until reviewed.");
+        } catch(error) { showStatus(error.message,true); }
+        return;
+      }
+      if(!["length","area","volume"].includes(mode)) return;
+      const calibration=activeCalibration();
+      if(!calibration) { showStatus("Calibrate this drawing page before measuring.",true); return; }
+      const minimum=mode==="length" ? 2 : 3;
+      if(viewerDraftPoints.length<minimum || (mode==="length" && viewerDraftPoints.length!==2)) {
+        showStatus(`Select ${mode==="length" ? "two" : "at least three"} points on the drawing first.`,true);
+        return;
+      }
+      const depth=mode==="volume" ? Number($("measurementDepth").value) : null;
+      if(mode==="volume" && (!Number.isFinite(depth) || depth<=0)) { showStatus("Enter a positive depth in the calibrated unit.",true); return; }
+      try {
+        await request(`/api/projects/${activeViewer.projectId}/drawings/${activeViewer.id}/measurements`,{
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+            calibration_id:calibration.id,measurement_type:mode,points:viewerDraftPoints,depth
+          })
+        });
+        viewerDraftPoints=[];
+        await refreshViewerRecords();
+        $("measurementMode").value="off";
+        updateViewerTool();
+        showStatus("Measurement saved as review required; no quantity was auto-approved.");
+      } catch(error) { showStatus(error.message,true); }
+    }
+    async function refreshData() {
+      const [projects,dashboard]=await Promise.all([request("/api/projects"),request("/api/dashboard")]);
+      projectRecords=projects;
+      renderProjectTable();
+      renderDashboard(dashboard);
+      showStatus("");
+    }
+    function resetProjectForm() {
+      $("projectForm").reset();
+      $("projectId").value="";
+      $("floors").value="0";
+      $("progress").value="0";
+      $("budget").value="0";
+      $("projectFormTitle").textContent="Create project";
+      $("saveProjectButton").textContent="Create project";
+      $("cancelEditButton").hidden=true;
+    }
+    function editProject(id) {
+      const project=projectRecords.find(record=>record.id===Number(id));
+      if(!project) return;
+      $("projectId").value=project.id;
+      $("projectName").value=project.name;
+      $("client").value=project.client || "";
+      $("location").value=project.location || "";
+      $("projectType").value=project.project_type;
+      $("projectStatus").value=project.status;
+      $("floors").value=project.floors;
+      $("progress").value=project.progress;
+      $("contractor").value=project.contractor || "";
+      $("engineer").value=project.engineer || "";
+      $("startDate").value=project.start_date || "";
+      $("endDate").value=project.end_date || "";
+      $("budget").value=project.budget || 0;
+      $("projectFormTitle").textContent="Edit project";
+      $("saveProjectButton").textContent="Save changes";
+      $("cancelEditButton").hidden=false;
+      $("projectForm").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+    async function deleteProject(id) {
+      const project=projectRecords.find(record=>record.id===Number(id));
+      if(!project || !window.confirm(`Delete "${project.name}" and its saved takeoff data? Managed drawing uploads will also be removed.`)) return;
+      try {
+        const result=await request(`/api/projects/${id}`,{method:"DELETE"});
+        if($("selectedProject").value===String(id)) {
+          $("selectedProject").value="";
+          $("takeoffInput").value=JSON.stringify(sampleTakeoff,null,2);
+          $("calculationResult").textContent="No calculation yet.";
+          $("drawingAnalysis").textContent="No drawing selected.";
+          activeViewer=null;
+          $("drawingViewer").hidden=true;
+        }
+        if($("projectId").value===String(id)) resetProjectForm();
+        await refreshData();
+        const notices=[];
+        if(result.uploads_preserved) notices.push(`${result.uploads_preserved} unmanaged upload path(s) were preserved.`);
+        if(result.cleanup_pending.length) notices.push(`${result.cleanup_pending.length} staged upload(s) still need cleanup.`);
+        showStatus(`Project deleted.${notices.length ? ` ${notices.join(" ")}` : ""}`,notices.length>0);
+      } catch(error) {
+        showStatus(error.message,true);
+      }
+    }
+    $("projectForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const id=$("projectId").value;
+      const payload={
+        name:$("projectName").value.trim(),client:$("client").value.trim(),location:$("location").value.trim(),
+        project_type:$("projectType").value,status:$("projectStatus").value,floors:Number($("floors").value),
+        progress:Number($("progress").value),contractor:$("contractor").value.trim(),engineer:$("engineer").value.trim(),
+        start_date:$("startDate").value || null,end_date:$("endDate").value || null,budget:Number($("budget").value)
+      };
+      try {
+        const record=await request(id?`/api/projects/${id}`:"/api/projects",{
+          method:id?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+        });
+        if(!id) $("selectedProject").value=record.id;
+        resetProjectForm();
+        await refreshData();
+        showStatus(id?"Project updated.":"Project created.");
+      } catch(error) {
+        showStatus(error.message,true);
+      }
+    });
+    $("cancelEditButton").addEventListener("click",resetProjectForm);
+    $("newProjectButton").addEventListener("click",()=>{
+      resetProjectForm();
+      $("projectName").focus();
+      $("projectForm").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    $("projectsTable").addEventListener("click",event=>{
+      const button=event.target.closest("[data-edit-project]");
+      if(button) editProject(button.dataset.editProject);
+      const deleteButton=event.target.closest("[data-delete-project]");
+      if(deleteButton) deleteProject(deleteButton.dataset.deleteProject);
+    });
+    $("projectDrawings").addEventListener("click",event=>{
+      const button=event.target.closest("[data-view-drawing]");
+      if(!button) return;
+      const id=Number(button.dataset.viewDrawing);
+      const drawing=drawingRecords.find(item=>Number(item.id)===id);
+      if(drawing) openDrawingViewer(drawing).catch(error=>showStatus(error.message,true));
+    });
+    $("projectSearch").addEventListener("input",renderProjectTable);
+    $("statusFilter").addEventListener("change",renderProjectTable);
+    $("selectedProject").addEventListener("change",async()=>{
+      const id=$("selectedProject").value;
+      if(activeViewer && activeViewer.projectId!==Number(id)) {
+        activeViewer=null;
+        $("drawingViewer").hidden=true;
+      }
+      if(!id) { renderDrawingList([]); return; }
+      try {
+        const project=await request(`/api/projects/${id}`);
+        if(project.takeoff_input && Object.keys(project.takeoff_input).length) $("takeoffInput").value=JSON.stringify(project.takeoff_input,null,2);
+        if(project.results && Object.keys(project.results).length) $("calculationResult").textContent=JSON.stringify(project.results,null,2);
+        const latest=(project.drawings || [])[0];
+        if(latest) $("drawingAnalysis").textContent=JSON.stringify(latest.analysis,null,2);
+        renderDrawingList(await request(`/api/projects/${id}/drawings`));
+      } catch(error) {
+        showStatus(error.message,true);
+      }
+    });
+    $("closeViewer").addEventListener("click",()=>{
+      activeViewer=null;
+      viewerDraftPoints=[];
+      $("drawingViewer").hidden=true;
+    });
+    $("loadViewerPage").addEventListener("click",()=>loadViewerPage($("viewerPage").value));
+    $("viewerPage").addEventListener("keydown",event=>{
+      if(event.key==="Enter") loadViewerPage($("viewerPage").value);
+    });
+    $("zoomIn").addEventListener("click",()=>{
+      if(!activeViewer) return;
+      activeViewer.zoom=Math.min(activeViewer.zoom*1.25,8);
+      updateViewerTransform();
+    });
+    $("zoomOut").addEventListener("click",()=>{
+      if(!activeViewer) return;
+      activeViewer.zoom=Math.max(activeViewer.zoom/1.25,.2);
+      updateViewerTransform();
+    });
+    $("rotateViewer").addEventListener("click",()=>{
+      if(!activeViewer) return;
+      activeViewer.rotation=(activeViewer.rotation+90)%360;
+      updateViewerTransform();
+    });
+    $("resetViewer").addEventListener("click",()=>{
+      if(!activeViewer) return;
+      activeViewer.zoom=1;
+      activeViewer.rotation=0;
+      activeViewer.panX=0;
+      activeViewer.panY=0;
+      updateViewerTransform();
+    });
+    $("togglePan").addEventListener("click",()=>{
+      if(!activeViewer) return;
+      activeViewer.pan=!activeViewer.pan;
+      viewerPanning=null;
+      updateViewerTransform();
+    });
+    $("measurementMode").addEventListener("change",()=>{
+      viewerDraftPoints=[];
+      updateViewerTool();
+    });
+    $("saveViewerRecord").addEventListener("click",saveViewerRecord);
+    $("clearViewerPoints").addEventListener("click",()=>{
+      viewerDraftPoints=[];
+      renderViewerOverlay();
+    });
+    $("viewerStage").addEventListener("pointerdown",event=>{
+      if(!activeViewer) return;
+      if(activeViewer.pan) {
+        viewerPanning={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,panX:activeViewer.panX,panY:activeViewer.panY};
+        event.currentTarget.setPointerCapture(event.pointerId);
+        updateViewerTransform();
+        return;
+      }
+      if($("measurementMode").value==="off" || !$("viewerImage").naturalWidth) return;
+      const point=viewerPoint(event);
+      if(!point) return;
+      if(viewerDraftPoints.length>=2 && ["calibrate","length"].includes($("measurementMode").value)) viewerDraftPoints=[];
+      viewerDraftPoints.push(point);
+      renderViewerOverlay();
+    });
+    $("viewerStage").addEventListener("pointermove",event=>{
+      if(!viewerPanning || viewerPanning.pointerId!==event.pointerId) return;
+      activeViewer.panX=viewerPanning.panX+event.clientX-viewerPanning.startX;
+      activeViewer.panY=viewerPanning.panY+event.clientY-viewerPanning.startY;
+      updateViewerTransform();
+    });
+    $("viewerStage").addEventListener("pointerup",event=>{
+      if(viewerPanning?.pointerId===event.pointerId) {
+        viewerPanning=null;
+        updateViewerTransform();
+      }
+    });
+    $("viewerStage").addEventListener("pointercancel",()=>{
+      viewerPanning=null;
+      updateViewerTransform();
+    });
+    $("measurementList").addEventListener("click",async event=>{
+      const button=event.target.closest("[data-review-measurement]");
+      if(!button || !activeViewer) return;
+      const verified=button.dataset.verified!=="true";
+      const reviewerName=$("reviewerName").value.trim();
+      if(verified && !reviewerName) { showStatus("Enter the reviewer name before approving a measurement.",true); $("reviewerName").focus(); return; }
+      try {
+        await request(`/api/projects/${activeViewer.projectId}/drawings/${activeViewer.id}/measurements/${button.dataset.reviewMeasurement}/review`,{
+          method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({verified,reviewer_name:verified ? reviewerName : null})
+        });
+        await refreshViewerRecords();
+        showStatus(verified ? "Measurement marked as reviewed." : "Measurement returned to review required.");
+      } catch(error) { showStatus(error.message,true); }
+    });
+    window.addEventListener("resize",fitViewerImage);
+    $("uploadButton").addEventListener("click",async()=>{
+      const id=$("selectedProject").value;
+      const file=$("drawingFile").files[0];
+      if(!id || !file) { showStatus("Select a project and drawing file first.",true); return; }
+      if(!$("revisionLabel").value.trim()) { showStatus("Enter a revision label before uploading.",true); return; }
+      const body=new FormData();
+      body.append("file",file);
+      body.append("category",$("category").value);
+      body.append("floor_label",$("floorLabel").value);
+      body.append("revision_label",$("revisionLabel").value);
+      try {
+        const response=await fetch(`/api/projects/${id}/drawings`,{method:"POST",body});
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.detail || "Upload failed");
+        $("drawingAnalysis").textContent=JSON.stringify(data,null,2);
+        renderDrawingList(await request(`/api/projects/${id}/drawings`));
+        await refreshData();
+        showStatus("Drawing uploaded. Review the analysis before using it.");
+      } catch(error) {
+        showStatus(error.message,true);
+      }
+    });
+    $("calculateButton").addEventListener("click",async()=>{
+      const id=$("selectedProject").value;
+      if(!id) { showStatus("Select a project before calculating.",true); return; }
+      try {
+        const data=JSON.parse($("takeoffInput").value);
+        const result=await request(`/api/projects/${id}/takeoff`,{
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+        });
+        $("calculationResult").textContent=JSON.stringify(result,null,2);
+        await refreshData();
+        showStatus("Takeoff calculated and saved.");
+      } catch(error) {
+        showStatus(error instanceof SyntaxError ? "Takeoff input must be valid JSON." : error.message,true);
+      }
+    });
+    function downloadWorkbook() {
+      const id=$("selectedProject").value;
+      if(!id) { showStatus("Select a project first.",true); return; }
+      window.location.href=`/api/projects/${id}/excel`;
+    }
+    $("downloadExcelButton").addEventListener("click",downloadWorkbook);
+    $("reportExcelButton").addEventListener("click",downloadWorkbook);
+    document.querySelectorAll(".nav a").forEach(link=>link.addEventListener("click",()=>{
+      document.querySelectorAll(".nav a").forEach(item=>item.classList.remove("active"));
+      link.classList.add("active");
+    }));
+    $("takeoffInput").value=JSON.stringify(sampleTakeoff,null,2);
+    refreshData().catch(error=>showStatus(error.message,true));
+  </script>
+</body>
+</html>

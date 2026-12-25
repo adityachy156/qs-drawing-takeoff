@@ -1,0 +1,124 @@
+unit: http-api
+side_effects:
+  - source_loc: "main.py:182"
+    effect: "Creates and commits a Project row with validated metadata, then returns the refreshed record."
+    must_preserve: true
+  - source_loc: "main.py:206"
+    effect: "Persists partial project metadata updates while retaining omitted values."
+    must_preserve: true
+  - source_loc: "main.py:406"
+    effect: "Writes accepted drawing bytes to a generated unique name in the uploads directory."
+    must_preserve: true
+  - source_loc: "main.py:409"
+    effect: "Creates a normalized DrawingDocument containing the project, category, floor, revision, timestamp, review state, and analysis."
+    must_preserve: true
+  - source_loc: "main.py:422"
+    effect: "Commits drawing metadata after analysis and removes the uploaded file if the metadata transaction fails."
+    must_preserve: true
+  - source_loc: "main.py:267"
+    effect: "Stages managed drawing uploads during project deletion."
+    must_preserve: true
+  - source_loc: "main.py:279"
+    effect: "Deletes project-owned DrawingDocument rows with the Project row."
+    must_preserve: true
+  - source_loc: "main.py:295"
+    effect: "Removes staged upload files after deletion commits and reports files that could not be cleaned."
+    must_preserve: true
+  - source_loc: "main.py:444"
+    effect: "Persists submitted takeoff input and calculation results on the project."
+    must_preserve: true
+branches:
+  - source_loc: "main.py:64"
+    condition: "Project fields, status/type, dates, budget, or progress fail Pydantic validation."
+    behavior: "Reject the request with HTTP 422."
+    must_preserve: true
+  - source_loc: "main.py:191"
+    condition: "Update has no fields, supplies null for a non-nullable property, or results in end date before start date."
+    behavior: "Reject the update with HTTP 422."
+    must_preserve: true
+  - source_loc: "main.py:311"
+    condition: "Project ID does not exist on detail read."
+    behavior: "Return HTTP 404 with Project not found."
+    must_preserve: true
+  - source_loc: "main.py:402"
+    condition: "Drawing extension is not PDF, PNG, JPG, JPEG, or DXF."
+    behavior: "Reject upload with HTTP 400."
+    must_preserve: true
+  - source_loc: "main.py:400"
+    condition: "Revision label is blank after trimming."
+    behavior: "Reject upload with HTTP 422."
+    must_preserve: true
+  - source_loc: "main.py:404"
+    condition: "Uploaded drawing exceeds 25 MiB."
+    behavior: "Reject upload with HTTP 413."
+    must_preserve: true
+  - source_loc: "main.py:372"
+    condition: "Drawing ID is missing or belongs to a different project."
+    behavior: "Return HTTP 404 without serving the file."
+    must_preserve: true
+  - source_loc: "main.py:378"
+    condition: "Drawing path is outside uploads, resolves through a symlink, or does not identify a file."
+    behavior: "Do not serve the file and return HTTP 404."
+    must_preserve: true
+  - source_loc: "main.py:451"
+    condition: "Project has no takeoff results when workbook export is requested."
+    behavior: "Return HTTP 400 with Calculate takeoff first."
+    must_preserve: true
+error_paths:
+  - source_loc: "main.py:396"
+    trigger: "Drawing upload references a missing project."
+    outcome: "Return HTTP 404."
+    contract: "JSON detail: Project not found"
+    must_preserve: true
+  - source_loc: "drawing.py:30"
+    trigger: "OPENAI_API_KEY is unset."
+    outcome: "Return a review-required fallback stating extraction is unavailable."
+    contract: "Analysis JSON identifies text fallback; upload itself succeeds."
+    must_preserve: true
+  - source_loc: "main.py:348"
+    trigger: "Drawing list requested for a missing project."
+    outcome: "Return HTTP 404."
+    contract: "JSON detail: Project not found"
+    must_preserve: true
+  - source_loc: "main.py:357"
+    trigger: "Drawing download requested for a missing project."
+    outcome: "Return HTTP 404."
+    contract: "JSON detail: Project not found"
+    must_preserve: true
+  - source_loc: "main.py:422"
+    trigger: "Drawing metadata commit fails after the file is written."
+    outcome: "Roll back the database transaction and remove the uploaded file; report cleanup failure explicitly."
+    contract: "HTTP 500 detail distinguishes removed file from file remaining in uploads."
+    must_preserve: true
+  - source_loc: "main.py:450"
+    trigger: "Workbook requested for a missing project."
+    outcome: "Return HTTP 404."
+    contract: "JSON detail: Project not found"
+    must_preserve: true
+  - source_loc: "main.py:247"
+    trigger: "Deletion requested for a missing project."
+    outcome: "Return HTTP 404 without staging files."
+    contract: "JSON detail: Project not found"
+    must_preserve: true
+  - source_loc: "main.py:272"
+    trigger: "Managed upload staging fails."
+    outcome: "Restore any already-staged uploads and return an explicit HTTP 500."
+    contract: "Response detail explains whether files remain in uploads/.trash."
+    must_preserve: true
+  - source_loc: "main.py:284"
+    trigger: "Project-row transaction fails after upload files are staged."
+    outcome: "Roll back the database transaction and restore staged files; report restoration failures."
+    contract: "Explicit HTTP 500 response detail."
+    must_preserve: true
+  - source_loc: "main.py:295"
+    trigger: "A staged file cannot be removed after the database deletion commits."
+    outcome: "Return the deletion result with the pending-cleanup filename."
+    contract: "cleanup_pending contains files requiring cleanup."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: "main.py:394"
+    scope: "Each database operation uses a scoped SQLModel Session; drawing bytes are written before analysis and metadata commit, and project deletion stages contained files then restores them if the database commit fails."
+    isolation: "Database default"
+    must_preserve: true

@@ -1,0 +1,9 @@
+unit: http-api
+commit: false
+candidate_splits:
+  - id: "main.py:386-437"
+    drivers: [concern_split, execution_model_split]
+    rationale: "The drawing upload handler combines async file reading, local file persistence, analysis, and SQLModel persistence; separating document storage/analysis would isolate I/O and data-record responsibilities."
+    source_slice:
+      file: main.py
+      lines: [386, 437]

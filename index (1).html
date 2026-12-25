@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QS Drawing Takeoff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#203343;font:15px system-ui}header{background:#173e5c;color:white;padding:20px 5%;font-weight:800;font-size:22px}header small{display:block;font-size:11px;color:#d5e2eb;font-weight:400}
+main{max-width:1100px;margin:24px auto;padding:0 15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:15px}.card{background:white;border:1px solid #dfe7ed;border-radius:13px;padding:17px}h2{font-size:17px;margin:0 0 12px}label{display:block;font-size:12px;margin:10px 0 5px;color:#596b79}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd6df;border-radius:8px;font:inherit}button{padding:11px 15px;background:#176b9a;color:white;border:0;border-radius:8px;margin-top:12px;font-weight:700;cursor:pointer}.muted{font-size:12px;color:#70808c}.wide{grid-column:1/-1}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f9;padding:10px;border-radius:8px;font-size:12px;max-height:280px;overflow:auto}.row{display:flex;gap:10px}.row>*{flex:1}.warn{background:#fff7e5;border:1px solid #f1d99d;border-radius:8px;padding:11px;font-size:12px;margin-top:12px}#status{color:#126c4d;margin:10px 0}
+</style></head><body><header>QS DRAWING TAKEOFF<small>AI-ASSISTED QUANTITY SURVEY • BUILDING G TO G+3</small></header><main><div id="status"></div><div class="grid">
+<div class="card"><h2>1. Create project</h2><label>Project name</label><input id="name" placeholder="Residential G+2"><label>Client</label><input id="client"><label>Location</label><input id="location"><label>Floors above ground</label><select id="floors"><option value="0">Ground</option><option value="1">G+1</option><option value="2">G+2</option><option value="3">G+3</option></select><button onclick="create()">Create project</button></div>
+<div class="card"><h2>2. Upload drawings</h2><label>Select project</label><select id="project" onchange="load()"><option value="">Choose project</option></select><label>Drawing category</label><select id="category"><option>architectural</option><option>column</option><option>beam</option><option>footing</option><option>slab</option><option>section</option><option>schedule</option></select><label>Drawing file (PDF/JPG/PNG/DXF)</label><input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.dxf"><button onclick="upload()">Upload & analyze</button><div class="warn">AI output is a draft. Review extracted dimensions before using them for quantities.</div></div>
+<div class="card wide"><h2>3. Verified quantity input</h2><p class="muted">Enter checked dimensions in feet. Use the example structure below; you can edit it before calculation.</p><textarea id="json" rows="16"></textarea><button onclick="calc()">Calculate quantities</button><button onclick="excel()">Download Excel workbook</button></div>
+<div class="card wide"><h2>4. Results</h2><pre id="result">No calculation yet.</pre><h2>Drawing analysis</h2><pre id="analysis">No drawing uploaded.</pre></div></div>
+<p class="muted">Steel weight is calculated only from verified reinforcement schedule inputs. AI must not invent bar details. Concrete mix assumptions require engineer/QS approval.</p></main>
+<script>
+const sample={assumptions:{dry_volume_factor:1.54,cement_bag_volume_cft:1.25,concrete_ratio:[1,1.5,3],mortar_ratio:[1,6],wastage_percent:3},
+footings:[{id:"F1",count:8,length_ft:5,width_ft:5,thickness_ft:1.5,pcc_thickness_ft:0.33,excavation_depth_ft:4}],
+columns:[{id:"C1",count:8,width_ft:0.75,depth_ft:0.75,height_ft:10}],
+beams:[{id:"B1",count:4,width_ft:0.75,depth_ft:1.25,length_ft:12}],
+slabs:[{id:"S1",count:1,length_ft:30,width_ft:25,thickness_ft:0.4167}],
+brickwork:[{id:"BW1",count:1,length_ft:120,height_ft:10,thickness_ft:0.75,opening_deduction_cft:0}],
+reinforcement:[{element:"Footing bottom bars",diameter_mm:12,number_of_bars:160,cut_length_m:1.5},{element:"Column main bars",diameter_mm:16,number_of_bars:64,cut_length_m:3.8}],
+rates:[{description:"Excavation labour",quantity:160,unit:"CFT",rate:8}]};
+json.value=JSON.stringify(sample,null,2);
+let pid=null;
+async function req(url,opt={}){let r=await fetch(url,opt);let d=await r.json();if(!r.ok)throw Error(d.detail||"Request error");return d}
+function say(t){status.textContent=t}
+async function refresh(){let a=await req('/api/projects');project.innerHTML='<option value="">Choose project</option>'+a.map(x=>`<option value="${x.id}">${x.name} (G+${x.floors})</option>`).join('')}
+async function create(){try{let p=await req('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,client:client.value,location:location.value,floors:+floors.value})});await refresh();project.value=p.id;pid=p.id;say('Project created.')}catch(e){say(e.message)}}
+async function load(){pid=project.value;if(!pid)return;let p=await req('/api/projects/'+pid);if(p.takeoff_input)json.value=JSON.stringify(p.takeoff_input,null,2);if(p.results)result.textContent=JSON.stringify(p.results,null,2)}
+async function upload(){if(!project.value){say('Select a project');return}let f=file.files[0];if(!f){say('Choose drawing file');return}let fd=new FormData();fd.append('file',f);fd.append('category',category.value);try{let r=await fetch(`/api/projects/${project.value}/drawings`,{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.detail||'Upload failed');analysis.textContent=JSON.stringify(d,null,2);say('Drawing uploaded and analyzed. Verify all values.')}catch(e){say(e.message)}}
+async function calc(){if(!project.value){say('Select project');return}try{let d=await req(`/api/projects/${project.value}/takeoff`,{method:'POST',headers:{'Content-Type':'application/json'},body:json.value});result.textContent=JSON.stringify(d,null,2);say('Calculated and saved.')}catch(e){say(e.message)}}
+function excel(){if(!project.value){say('Select project');return}location.href=`/api/projects/${project.value}/excel`}
+refresh().catch(e=>say(e.message));
+</script></body></html>

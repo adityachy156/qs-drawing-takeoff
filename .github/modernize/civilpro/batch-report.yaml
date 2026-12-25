@@ -1,0 +1,104 @@
+batch_id: "B03"
+completed_tasks: ["T003"]
+blocked_tasks: []
+required_endpoints:
+  - method: DELETE
+    path: "/api/projects/{pid}"
+    source: "REQ-003"
+    status: "implemented"
+files_changed:
+  T003:
+    - file: "main.py"
+      change_type: "modified"
+      description: "Added confirmed-delete API support with upload path containment checks, staged cleanup, and rollback restoration."
+    - file: "index.html"
+      change_type: "modified"
+      description: "Added a confirmation-based project delete action and refresh/error handling."
+    - file: "tests/test_app.py"
+      change_type: "modified"
+      description: "Covered managed and external upload cleanup plus database-commit rollback restoration."
+    - file: "README.md"
+      change_type: "modified"
+      description: "Documented project deletion and drawing category uploads."
+    - file: ".github/modernize/civilpro/plan.md"
+      change_type: "modified"
+      description: "Marked T003 complete and updated remaining Phase 2 work."
+    - file: ".github/modernize/rearchitecture/artifacts/unit_graph.yaml"
+      change_type: "modified"
+      description: "Updated dashboard/API dependency and route anchors."
+    - file: ".github/modernize/rearchitecture/artifacts/wire_contracts.yaml"
+      change_type: "modified"
+      description: "Documented project deletion response and safe staging semantics."
+    - file: ".github/modernize/rearchitecture/artifacts/units/web-dashboard/behavior.yaml"
+      change_type: "modified"
+      description: "Recorded delete confirmation, refreshed source locations, and UI effects."
+    - file: ".github/modernize/rearchitecture/artifacts/units/web-dashboard/bindings.yaml"
+      change_type: "modified"
+      description: "Recorded the dashboard's delete route binding."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/behavior.yaml"
+      change_type: "modified"
+      description: "Recorded delete side effects, path safety branches, rollback, and cleanup errors."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/bindings.yaml"
+      change_type: "modified"
+      description: "Refreshed route and configuration source locations."
+    - file: ".github/modernize/rearchitecture/artifacts/units/http-api/unit_decomposition.yaml"
+      change_type: "modified"
+      description: "Refreshed drawing handler source bounds."
+    - file: ".backups/civilpro-pre-project-delete-20261225.tar.gz"
+      change_type: "created"
+      description: "Captured the requested pre-delete source/database backup."
+upstream_artifacts_consumed:
+  T003:
+    - artifact: ".github/modernize/civilpro/plan.md#Phase 2"
+      used_for: "Project deletion scope and sequencing."
+    - artifact: ".github/modernize/civilpro/feature-spec.md#REQ-003"
+      used_for: "Deletion acceptance criteria, including file containment and rollback."
+    - artifact: ".github/modernize/rearchitecture/artifacts/wire_contracts.yaml"
+      used_for: "Existing API shape and endpoint compatibility."
+evidence_mapping:
+  T003:
+    - upstream: ".github/modernize/civilpro/feature-spec.md#REQ-003"
+      output: "main.py#delete_project and index.html#deleteProject"
+      evidence: "Live project creation/deletion smoke probe; deletion returns 200 and deleted project reads return 404."
+    - upstream: ".github/modernize/civilpro/feature-spec.md#REQ-003"
+      output: "tests/test_app.py#test_project_delete_restores_upload_when_database_commit_fails"
+      evidence: "Injected database commit failure returns 500, restores the staged upload, and retains the project."
+traceability:
+  - requirement: "REQ-003"
+    plan_item: "Phase 2 — Dashboard and project management"
+    task: "T003"
+    files: ["main.py", "index.html", "tests/test_app.py", "README.md"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: "MEDIUM"
+    message: "Project APIs remain unauthenticated in the local workspace; role-based authorization is deferred to Phase 13."
+test_results:
+  T003:
+    command: ".venv/bin/python -m unittest discover -s tests -v"
+    passed: 10
+    failed: 0
+    skipped: 0
+    failures: []
+endpoint_probes:
+  - method: GET
+    path: "/api/health"
+    status: 200
+    result: "PASS"
+  - method: GET
+    path: "/api/dashboard"
+    status: 200
+    result: "PASS"
+  - method: POST
+    path: "/api/projects"
+    status: 200
+    result: "PASS: isolated smoke project created for deletion probe"
+  - method: DELETE
+    path: "/api/projects/{pid}"
+    status: 200
+    result: "PASS: live project deletion verified"
+  - method: GET
+    path: "/api/projects/{deleted_pid}"
+    status: 404
+    result: "PASS: deleted project is no longer accessible"

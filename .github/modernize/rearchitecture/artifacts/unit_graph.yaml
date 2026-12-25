@@ -1,0 +1,85 @@
+units:
+  - name: web-dashboard
+    trigger: page
+    trigger_detail: "GET /"
+    source_anchors:
+      - path: index.html
+        line: 1
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: http-api
+        via: "Browser fetch calls to dashboard, project, drawing list/download/upload/view/measurement, takeoff, and Excel endpoints"
+    shared_refs: []
+  - name: http-api
+    trigger: route
+    trigger_detail: "FastAPI REST surface: /api/health, /api/dashboard, and /api/projects*"
+    source_anchors:
+      - path: main.py
+        line: 42
+      - path: models.py
+        line: 24
+      - path: engine.py
+        line: 7
+      - path: drawing.py
+        line: 12
+      - path: excel.py
+        line: 6
+    exported_signature:
+      - method: "GET /api/health -> {status: string}"
+        source_loc: "main.py:103"
+        stability: must_preserve
+      - method: "GET /api/dashboard -> dashboard metrics and availability"
+        source_loc: "main.py:106"
+        stability: must_preserve
+      - method: "POST /api/projects(ProjectIn) -> Project"
+        source_loc: "main.py:179"
+        stability: must_preserve
+      - method: "GET /api/projects -> Project[]"
+        source_loc: "main.py:184"
+        stability: must_preserve
+      - method: "PUT /api/projects/{pid}(ProjectUpdate) -> Project"
+        source_loc: "main.py:188"
+        stability: must_preserve
+      - method: "DELETE /api/projects/{pid} -> deletion result"
+        source_loc: "main.py:239"
+        stability: must_preserve
+      - method: "GET /api/projects/{pid} -> Project"
+        source_loc: "main.py:307"
+        stability: must_preserve
+      - method: "GET /api/projects/{pid}/drawings -> project drawing records"
+        source_loc: "main.py:344"
+        stability: must_preserve
+      - method: "GET /api/projects/{pid}/drawings/{drawing_id}/file -> file stream"
+        source_loc: "main.py:352"
+        stability: must_preserve
+      - method: "GET /api/projects/{pid}/drawings/{drawing_id}/pages/{page_number} -> rendered PNG"
+        source_loc: "main.py"
+        stability: new
+      - method: "GET /api/projects/{pid}/drawings/{drawing_id}/preview -> inline image"
+        source_loc: "main.py"
+        stability: new
+      - method: "GET /api/projects/{pid}/drawings/{drawing_id}/measurements -> calibration and measurement records"
+        source_loc: "main.py"
+        stability: new
+      - method: "POST /api/projects/{pid}/drawings/{drawing_id}/calibrations -> scale calibration"
+        source_loc: "main.py"
+        stability: new
+      - method: "POST /api/projects/{pid}/drawings/{drawing_id}/measurements -> unverified manual measurement"
+        source_loc: "main.py"
+        stability: new
+      - method: "PATCH /api/projects/{pid}/drawings/{drawing_id}/measurements/{measurement_id}/review -> reviewer state"
+        source_loc: "main.py"
+        stability: new
+      - method: "POST /api/projects/{pid}/drawings(category, floor_label, revision_label, file) -> analysis and document metadata"
+        source_loc: "main.py:386"
+        stability: must_preserve
+      - method: "POST /api/projects/{pid}/takeoff(data) -> calculation result"
+        source_loc: "main.py:438"
+        stability: must_preserve
+      - method: "GET /api/projects/{pid}/excel -> XLSX stream"
+        source_loc: "main.py:446"
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []

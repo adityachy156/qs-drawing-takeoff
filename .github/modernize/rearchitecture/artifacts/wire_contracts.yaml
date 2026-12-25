@@ -1,0 +1,305 @@
+contracts:
+  - name: "Dashboard HTML"
+    unit: web-dashboard
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:100"
+    contract:
+      method: "GET"
+      path: "/"
+      request: "No body"
+      response: "HTML page"
+      error: "Filesystem/read errors surface as server errors"
+      auth: "None"
+    target_contract:
+      method: "GET / -> HTMLResponse"
+      notes: "Keep the root page usable; the internal dashboard may be redesigned."
+    semantic_divergence: []
+  - name: "Health check"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:103"
+    contract:
+      method: "GET"
+      path: "/api/health"
+      request: "No body"
+      response: '{"status":"ok"}'
+      error: "No custom error response"
+      auth: "None"
+    target_contract:
+      method: "GET /api/health -> JSON status"
+      notes: "Keep status JSON compatible."
+    semantic_divergence: []
+  - name: "Create project"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:179"
+    contract:
+      method: "POST"
+      path: "/api/projects"
+      request: "JSON name, optional client/location, floors"
+      response: "Serialized Project"
+      error: "Request validation errors use FastAPI/Pydantic response."
+      auth: "None"
+    target_contract:
+      method: "POST /api/projects -> Project JSON"
+      notes: "Keep existing request fields and accept validated project metadata, non-negative floors, budget, and 0–100 progress."
+    semantic_divergence: []
+  - name: "Dashboard metrics"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py:106"
+    contract:
+      method: "GET"
+      path: "/api/dashboard"
+      request: "No body"
+      response: "Project counts, available estimate/concrete/steel metrics, budget sum, progress, recent drawings, and explicit unavailable flags for tasks, inventory, notifications, and saved reports"
+      error: "Database errors surface as server errors"
+      auth: "None"
+    target_contract:
+      method: "GET /api/dashboard -> JSON metrics and availability"
+      notes: "All numeric values derive from persisted projects and takeoff results; unsupported domains return unavailable rather than fabricated values."
+    semantic_divergence: []
+  - name: "List projects"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:184"
+    contract:
+      method: "GET"
+      path: "/api/projects"
+      request: "No body"
+      response: "Array of serialized Project"
+      error: "Database errors surface as server errors"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects -> Project[] JSON"
+      notes: "Keep existing rows and fields available."
+    semantic_divergence: []
+  - name: "Update project"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py:188"
+    contract:
+      method: "PUT"
+      path: "/api/projects/{pid}"
+      request: "Partial JSON project metadata fields"
+      response: "Updated serialized Project"
+      error: "404 missing project; 422 empty/invalid update, null non-nullable fields, or invalid date order"
+      auth: "None"
+    target_contract:
+      method: "PUT /api/projects/{pid} -> updated Project JSON"
+      notes: "Partial updates preserve omitted values and validate the resulting date range."
+    semantic_divergence: []
+  - name: "Delete project"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py:239"
+    contract:
+      method: "DELETE"
+      path: "/api/projects/{pid}"
+      request: "Integer path parameter"
+      response: "Deletion status, removed-upload count, preserved-upload count, and cleanup-pending filenames"
+      error: "404 missing project; 500 if safe path validation/staging or database deletion fails"
+      auth: "None"
+    target_contract:
+      method: "DELETE /api/projects/{pid} -> deletion result JSON"
+      notes: "Stage only validated files within the managed uploads directory; restore staged files if the database transaction fails."
+    semantic_divergence: []
+  - name: "Read project"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:307"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}"
+      request: "Integer path parameter"
+      response: "Serialized Project"
+      error: "404 with detail Project not found"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid} -> Project JSON"
+      notes: "Preserve the not-found status and response detail."
+    semantic_divergence: []
+  - name: "Upload drawing"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:386"
+    contract:
+      method: "POST"
+      path: "/api/projects/{pid}/drawings"
+      request: "multipart form with an allowed category, required revision_label, optional floor_label, and file"
+      response: "Analysis JSON plus persisted drawing metadata and project-scoped download URL"
+      error: "404 missing project; 400 unsupported extension; 413 file over 25 MB; 422 unknown category or missing/blank revision"
+      auth: "None"
+    target_contract:
+      method: "POST /api/projects/{pid}/drawings -> analysis JSON"
+      notes: "Preserve PDF/PNG/JPG/JPEG/DXF support and review-required fallback; create a distinct DrawingDocument per upload and use generated in-directory storage names."
+    semantic_divergence: []
+  - name: "List project drawings"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:344"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/drawings"
+      request: "Integer project path parameter"
+      response: "Array of that project's drawing records with category, floor, revision, review status, timestamp, and download URL"
+      error: "404 when project does not exist"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/drawings -> project-scoped drawing metadata"
+      notes: "Includes legacy JSON records through a compatibility representation without mixing other projects' documents."
+    semantic_divergence: []
+  - name: "Download project drawing"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:352"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/file"
+      request: "Integer project ID and normalized or legacy drawing ID"
+      response: "File stream with sanitized download filename"
+      error: "404 for missing project/document/file or a document belonging to another project; outside/symlink paths are never served"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/drawings/{drawing_id}/file -> managed project-owned file"
+      notes: "Resolve and validate file containment under the application uploads directory before returning the file."
+    semantic_divergence: []
+  - name: "Render PDF drawing page"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/pages/{page_number}"
+      request: "Project ID, normalized drawing ID, and 1-based page number"
+      response: "PNG rendering of the requested PDF page"
+      error: "404 for missing project/drawing/page; 415 for non-PDF drawing; 422 for unreadable PDF"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/drawings/{drawing_id}/pages/{page_number} -> image/png"
+      notes: "Only serve a project-owned drawing after managed-upload containment validation; limit rendering resolution."
+    semantic_divergence: []
+  - name: "Preview image drawing"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/preview"
+      request: "Project ID and normalized drawing ID"
+      response: "Inline PNG or JPEG"
+      error: "404 for missing project/drawing/file; 415 for non-image drawing"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/drawings/{drawing_id}/preview -> image/png or image/jpeg"
+      notes: "Validate project ownership and managed-upload containment before returning the image."
+    semantic_divergence: []
+  - name: "List drawing calibrations and measurements"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/measurements"
+      request: "Project ID and normalized drawing ID"
+      response: "JSON arrays of source-revision calibrations and measurements"
+      error: "404 for missing project/drawing/file"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/drawings/{drawing_id}/measurements -> {calibrations, measurements}"
+      notes: "Return only the selected project's normalized drawing records, including unverified status."
+    semantic_divergence: []
+  - name: "Create drawing scale calibration"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "POST"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/calibrations"
+      request: "1-based page number, two distinct non-negative points, positive known distance, and supported unit"
+      response: "Persisted calibration with source drawing and revision"
+      error: "404 for missing project/drawing/page; 415 for unsupported drawing; 422 for invalid calibration"
+      auth: "None"
+    target_contract:
+      method: "POST /api/projects/{pid}/drawings/{drawing_id}/calibrations -> calibration JSON"
+      notes: "Require user-entered points, distance, and unit; never infer or silently apply scale."
+    semantic_divergence: []
+  - name: "Create manual drawing measurement"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "POST"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/measurements"
+      request: "Calibration ID, measurement type, selected points, and required positive depth for volume"
+      response: "Persisted calculated value, source drawing/revision, unit, points, and unverified state"
+      error: "404 for missing project/drawing/calibration; 415 for unsupported drawing; 422 for invalid geometry"
+      auth: "None"
+    target_contract:
+      method: "POST /api/projects/{pid}/drawings/{drawing_id}/measurements -> measurement JSON"
+      notes: "Length uses two points; area/volume use at least three. Keep new values unverified."
+    semantic_divergence: []
+  - name: "Review manual drawing measurement"
+    unit: http-api
+    type: rest
+    stability: may_change
+    source_loc: "main.py"
+    contract:
+      method: "PATCH"
+      path: "/api/projects/{pid}/drawings/{drawing_id}/measurements/{measurement_id}/review"
+      request: "Verification boolean and reviewer name when approving"
+      response: "Updated measurement with reviewer state and timestamp"
+      error: "404 for missing project/drawing/measurement; 422 when an approval has no reviewer name"
+      auth: "None"
+    target_contract:
+      method: "PATCH /api/projects/{pid}/drawings/{drawing_id}/measurements/{measurement_id}/review -> measurement JSON"
+      notes: "Reviewer approval is explicit and reversible; no measurement is auto-approved."
+    semantic_divergence: []
+  - name: "Calculate takeoff"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:438"
+    contract:
+      method: "POST"
+      path: "/api/projects/{pid}/takeoff"
+      request: "JSON calculation input"
+      response: "JSON calculation result"
+      error: "404 missing project; calculation validation/runtime errors currently surface as server errors"
+      auth: "None"
+    target_contract:
+      method: "POST /api/projects/{pid}/takeoff -> calculation JSON"
+      notes: "Keep existing input/output keys while adding validated modules."
+    semantic_divergence: []
+  - name: "Export project workbook"
+    unit: http-api
+    type: rest
+    stability: must_preserve
+    source_loc: "main.py:446"
+    contract:
+      method: "GET"
+      path: "/api/projects/{pid}/excel"
+      request: "Integer path parameter"
+      response: "XLSX attachment"
+      error: "404 missing project; 400 when takeoff results are not available"
+      auth: "None"
+    target_contract:
+      method: "GET /api/projects/{pid}/excel -> XLSX stream"
+      notes: "Preserve XLSX MIME type and downloadable project workbook."
+    semantic_divergence: []
