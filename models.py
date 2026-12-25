@@ -57,3 +57,11 @@ class DrawingMeasurement(SQLModel, table=True):
     reviewer_name: str = Field(default="", max_length=120)
     reviewed_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class QuantityCalculation(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    project_id: int = Field(foreign_key="project.id", index=True)
+    calculation_type: str = Field(max_length=40)
+    input_data: dict = Field(sa_column=Column(JSON))
+    result_data: dict = Field(sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

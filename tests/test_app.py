@@ -14,7 +14,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, SQLModel, select
 
 import main
-from models import DrawingMeasurement, DrawingScaleCalibration, Project
+from calculators import calculate_site_clearance
+from models import DrawingMeasurement, DrawingScaleCalibration, Project, QuantityCalculation
 
 
 class CivilProAppTests(unittest.TestCase):
@@ -52,6 +53,7 @@ class CivilProAppTests(unittest.TestCase):
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
         self.assertIn("CIVILPRO", page.text)
+        self.assertIn("Site clearance calculator", page.text)
         self.assertIn("Quantity takeoff", page.text)
 
     def test_project_creation_update_and_validation(self):
@@ -124,6 +126,88 @@ class CivilProAppTests(unittest.TestCase):
         self.assertEqual(data["pending_tasks"], {"value": None, "available": False})
         self.assertFalse(data["recent_reports"]["available"])
         self.assertEqual(data["project_progress"][0]["progress"], 40)
+
+    def test_site_clearance_converts_units_saves_history_and_cleans_up_with_project(self):
+        project = self.create_project()
+        other_project = self.create_project(name="Other project")
+        response = self.client.post(
+            f"/api/projects/{project['id']}/calculators/site-clearance",
+            json={
+                "wastage_percent": 10,
+                "areas": [
+                    {
+                        "name": "North work zone",
+                        "floor_label": "Ground",
+                        "room_label": "North side",
+                        "length": 10,
+                        "width": 10,
+                        "quantity": 2,
+                        "unit": "ft",
+                    },
+                    {
+                        "name": "Store yard",
+                        "floor_label": "Ground",
+                        "room_label": "Yard",
+                        "length": 2,
+                        "width": 3,
+                        "quantity": 1,
+                        "unit": "m",
+                    },
+                ],
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        calculation = response.json()
+        self.assertEqual(calculation["calculation_type"], "site_clearance")
+        self.assertAlmostEqual(calculation["result_data"]["measured_area_m2"], 24.5806)
+        self.assertAlmostEqual(calculation["result_data"]["wastage_area_m2"], 2.4581)
+        self.assertAlmostEqual(calculation["result_data"]["total_area_m2"], 27.0387)
+        self.assertEqual(calculation["result_data"]["lines"][0]["floor_label"], "Ground")
+        self.assertEqual(calculation["result_data"]["lines"][0]["input_unit"], "ft")
+        self.assertIn("verify boundaries", calculation["result_data"]["review_note"])
+
+        history = self.client.get(f"/api/projects/{project['id']}/calculations")
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual([item["id"] for item in history.json()], [calculation["id"]])
+        self.assertEqual(
+            self.client.get(f"/api/projects/{other_project['id']}/calculations").json(),
+            [],
+        )
+        with Session(self.test_engine) as session:
+            saved = session.get(QuantityCalculation, calculation["id"])
+            self.assertEqual(saved.input_data["areas"][0]["room_label"], "North side")
+
+        deleted = self.client.delete(f"/api/projects/{project['id']}")
+        self.assertEqual(deleted.status_code, 200, deleted.text)
+        self.assertEqual(
+            self.client.get(f"/api/projects/{project['id']}/calculations").status_code,
+            404,
+        )
+        with Session(self.test_engine) as session:
+            self.assertIsNone(session.get(QuantityCalculation, calculation["id"]))
+
+    def test_site_clearance_rejects_empty_or_invalid_dimensions(self):
+        project = self.create_project()
+        route = f"/api/projects/{project['id']}/calculators/site-clearance"
+        self.assertEqual(self.client.post(route, json={"areas": []}).status_code, 422)
+        for invalid_area in (
+            {"name": "Blank dimensions", "length": 0, "width": 5, "unit": "m"},
+            {"name": "Unreasonably large", "length": 1e300, "width": 5, "unit": "m"},
+            {"name": "Bad unit", "length": 2, "width": 5, "unit": "yd"},
+            {"name": " ", "length": 2, "width": 5, "unit": "m"},
+        ):
+            response = self.client.post(route, json={"areas": [invalid_area]})
+            self.assertEqual(response.status_code, 422, response.text)
+        self.assertEqual(self.client.get(f"/api/projects/{project['id']}/calculations").json(), [])
+
+    def test_site_clearance_totals_round_after_aggregating_full_precision(self):
+        area = {"name": "Zone", "length": 0.33335, "width": 1, "unit": "m"}
+        result = calculate_site_clearance({
+            "wastage_percent": 0,
+            "areas": [{**area, "room_label": "", "floor_label": "", "quantity": 1} for _ in range(3)],
+        })
+        self.assertEqual(result["measured_area_m2"], 1.0001)
+        self.assertEqual(result["total_area_m2"], 1.0001)
 
     def test_drawing_upload_uses_explicit_no_key_fallback_and_appears_on_dashboard(self):
         project = self.create_project()

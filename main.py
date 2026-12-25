@@ -12,9 +12,10 @@ from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingRes
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import SQLModel, Session, create_engine, select
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from models import DrawingDocument, DrawingMeasurement, DrawingScaleCalibration, Project
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from models import DrawingDocument, DrawingMeasurement, DrawingScaleCalibration, Project, QuantityCalculation
 from engine import calculate
+from calculators import calculate_site_clearance
 from drawing import analyze
 from excel import build_excel
 
@@ -43,8 +44,8 @@ def ensure_project_schema(database_engine):
 
 ensure_project_schema(engine)
 app=FastAPI(title="CIVILPRO — Civil Engineering & Construction Management",version="1.0")
-UPLOADS_DIR = BASE_DIR / "uploads"
-UPLOADS_DIR.mkdir(exist_ok=True)
+UPLOADS_DIR = Path(os.getenv("UPLOADS_DIR", BASE_DIR / "uploads")).expanduser()
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 ProjectType = Literal["residential", "commercial", "industrial", "infrastructure"]
 ProjectStatus = Literal["pending", "in_progress", "completed"]
@@ -144,6 +145,27 @@ class DrawingMeasurementReviewIn(BaseModel):
         if self.verified and not (self.reviewer_name or "").strip():
             raise ValueError("Reviewer name is required when verifying a measurement")
         return self
+
+class SiteClearanceAreaIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    floor_label: str = Field(default="", max_length=80)
+    room_label: str = Field(default="", max_length=80)
+    length: float = Field(gt=0, le=1_000_000, allow_inf_nan=False)
+    width: float = Field(gt=0, le=1_000_000, allow_inf_nan=False)
+    quantity: int = Field(default=1, ge=1, le=100000)
+    unit: Literal["m", "ft"]
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Area name cannot be blank")
+        return value
+
+class SiteClearanceIn(BaseModel):
+    areas: list[SiteClearanceAreaIn] = Field(min_length=1, max_length=500)
+    wastage_percent: float = Field(default=0, ge=0, le=100, allow_inf_nan=False)
 
 @app.get("/",response_class=HTMLResponse)
 def home(): return (BASE_DIR / "index.html").read_text()
@@ -340,6 +362,11 @@ def delete_project(pid: int):
                     s.delete(measurement)
                 s.delete(calibration)
             s.delete(drawing)
+        calculations = s.exec(
+            select(QuantityCalculation).where(QuantityCalculation.project_id == pid)
+        ).all()
+        for calculation in calculations:
+            s.delete(calculation)
         s.delete(project)
         try:
             s.commit()
@@ -694,6 +721,42 @@ def takeoff(pid:int,data:dict):
         if not p: raise HTTPException(404,"Project not found")
         p.takeoff_input=data; p.results=result; s.add(p); s.commit()
     return result
+
+def _quantity_calculation_payload(calculation: QuantityCalculation):
+    payload = calculation.model_dump()
+    payload["created_at"] = calculation.created_at.isoformat()
+    return payload
+
+@app.get("/api/projects/{pid}/calculations")
+def list_project_calculations(pid: int):
+    with Session(engine) as session:
+        if not session.get(Project, pid):
+            raise HTTPException(404, "Project not found")
+        calculations = session.exec(
+            select(QuantityCalculation)
+            .where(QuantityCalculation.project_id == pid)
+            .order_by(QuantityCalculation.created_at.desc())
+        ).all()
+        return [_quantity_calculation_payload(item) for item in calculations]
+
+@app.post("/api/projects/{pid}/calculators/site-clearance")
+def create_site_clearance_calculation(pid: int, data: SiteClearanceIn):
+    input_data = data.model_dump()
+    result = calculate_site_clearance(input_data)
+    with Session(engine) as session:
+        if not session.get(Project, pid):
+            raise HTTPException(404, "Project not found")
+        calculation = QuantityCalculation(
+            project_id=pid,
+            calculation_type="site_clearance",
+            input_data=input_data,
+            result_data=result,
+        )
+        session.add(calculation)
+        session.commit()
+        session.refresh(calculation)
+        return _quantity_calculation_payload(calculation)
+
 @app.get("/api/projects/{pid}/excel")
 def excel(pid:int):
     with Session(engine) as s:

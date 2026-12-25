@@ -109,8 +109,12 @@
     .notice{font-size:11px;line-height:1.55;color:#718096;background:#f6f9fb;border-radius:7px;padding:11px;margin:12px 0 0}
     .report-card{display:flex;justify-content:space-between;align-items:center;gap:15px}
     .muted{color:#8190a0;font-size:11px}
+    .clearance-area{position:relative;grid-template-columns:repeat(4,minmax(120px,1fr));gap:0 10px;padding:12px;border:1px solid #e4eaf0;border-radius:8px;margin:12px 0}
+    .clearance-area .field{margin:5px 0}
+    .clearance-history{display:grid;gap:8px}
+    .clearance-history-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e6ecf1;padding:9px 0;font-size:11px}
     @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(140px,1fr))}.columns{grid-template-columns:1fr}}
-    @media(max-width:760px){.sidebar{position:static;width:auto;height:auto;padding:12px 14px}.brand{padding:4px 9px 12px}.nav-label,.sidebar-note{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav a{white-space:nowrap;padding:9px}.main{margin:0}.topbar{height:62px;padding:0 16px}.content{padding:20px 15px 34px}.layout-2{grid-template-columns:1fr}.welcome{align-items:flex-start;flex-direction:column}.user-chip{display:none}}
+    @media(max-width:760px){.sidebar{position:static;width:auto;height:auto;padding:12px 14px}.brand{padding:4px 9px 12px}.nav-label,.sidebar-note{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav a{white-space:nowrap;padding:9px}.main{margin:0}.topbar{height:62px;padding:0 16px}.content{padding:20px 15px 34px}.layout-2{grid-template-columns:1fr}.welcome{align-items:flex-start;flex-direction:column}.user-chip{display:none}.clearance-area{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:430px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:12px;min-height:100px}.metric-value{font-size:19px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.table-tools{flex-wrap:wrap}.top-title{font-size:16px}}
   </style>
 </head>
@@ -123,6 +127,7 @@
         <a class="active" href="#dashboard"><span class="nav-icon">▦</span>Dashboard</a>
         <a href="#projects"><span class="nav-icon">▣</span>Projects</a>
         <a href="#drawings"><span class="nav-icon">▤</span>Drawings</a>
+        <a href="#calculators"><span class="nav-icon">∑</span>Calculators</a>
         <a href="#takeoff"><span class="nav-icon">⌗</span>Quantity takeoff</a>
         <a href="#reports"><span class="nav-icon">▧</span>Reports</a>
       </nav>
@@ -244,6 +249,24 @@
           </article>
         </section>
 
+        <section class="section" id="calculators">
+          <div class="section-heading"><div><h2>Site clearance calculator</h2><div class="section-caption">Phase 4 · project-scoped areas with explicit units and wastage.</div></div></div>
+          <article class="panel">
+            <div class="field"><label for="siteClearanceProject">Project</label><select id="siteClearanceProject"><option value="">Choose project</option></select></div>
+            <form id="siteClearanceForm">
+              <div id="siteClearanceAreas"></div>
+              <div class="form-actions"><button class="secondary" id="addSiteClearanceArea" type="button">＋ Add area / room</button></div>
+              <div class="field" style="max-width:220px"><label for="siteClearanceWastage">Wastage allowance (%)</label><input id="siteClearanceWastage" type="number" min="0" max="100" step="0.1" value="0" required></div>
+              <div class="form-actions"><button class="primary" id="calculateSiteClearance" type="submit">Calculate and save</button></div>
+            </form>
+            <div class="notice">Dimensions are entered per area; feet are converted to metres. Results are area quantities in m², not excavation volume. Verify site boundaries and exclusions before use.</div>
+            <div class="section-heading" style="margin-top:18px"><h2>Calculation result</h2></div>
+            <pre id="siteClearanceResult" class="empty">Choose a project and calculate an area.</pre>
+            <div class="section-heading" style="margin-top:18px"><h2>Saved site-clearance history</h2></div>
+            <div id="siteClearanceHistory" class="clearance-history"><div class="empty">Choose a project to view calculations.</div></div>
+          </article>
+        </section>
+
         <section class="section" id="takeoff">
           <div class="section-heading"><div><h2>Verified quantity takeoff</h2><div class="section-caption">Example input is editable; calculations are saved to the selected project.</div></div></div>
           <article class="panel">
@@ -277,6 +300,7 @@
     const money = new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
     let projectRecords = [];
     let drawingRecords = [];
+    let siteClearanceRecords = [];
     let activeViewer = null;
     let viewerDraftPoints = [];
     let viewerPanning = null;
@@ -285,6 +309,38 @@
       return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
       })[character]);
+    }
+    function addSiteClearanceArea() {
+      const row=document.createElement("div");
+      row.className="clearance-area form-grid";
+      row.innerHTML=`
+        <div class="field"><label>Area name *</label><input data-area-name required maxlength="120" placeholder="Site zone"></div>
+        <div class="field"><label>Floor / level</label><input data-floor-label maxlength="80" placeholder="Ground"></div>
+        <div class="field"><label>Room / location</label><input data-room-label maxlength="80" placeholder="North side"></div>
+        <div class="field"><label>Length *</label><input data-area-length type="number" min="0.000001" step="any" required></div>
+        <div class="field"><label>Width *</label><input data-area-width type="number" min="0.000001" step="any" required></div>
+        <div class="field"><label>Quantity</label><input data-area-quantity type="number" min="1" max="100000" step="1" value="1" required></div>
+        <div class="field"><label>Dimension unit</label><select data-area-unit><option value="m">Metres</option><option value="ft">Feet</option></select></div>
+        <div class="field"><label>&nbsp;</label><button class="secondary" data-remove-area type="button">Remove area</button></div>`;
+      $("siteClearanceAreas").append(row);
+    }
+    function renderSiteClearanceHistory(records) {
+      siteClearanceRecords=records.filter(item=>item.calculation_type==="site_clearance");
+      const target=$("siteClearanceHistory");
+      target.innerHTML=siteClearanceRecords.length ? siteClearanceRecords.map(item=>`
+        <div class="clearance-history-row">
+          <div><strong>${Number(item.result_data.total_area_m2).toLocaleString(undefined,{maximumFractionDigits:4})} m²</strong><div class="muted">${item.result_data.lines.length} area(s) · ${new Date(item.created_at).toLocaleString()}</div></div>
+          <button class="secondary" type="button" data-load-calculation="${item.id}">View</button>
+        </div>`).join("") : '<div class="empty">No saved site-clearance calculations for this project.</div>';
+    }
+    async function refreshSiteClearanceHistory(projectId) {
+      if(!projectId) {
+        siteClearanceRecords=[];
+        $("siteClearanceHistory").innerHTML='<div class="empty">Choose a project to view calculations.</div>';
+        $("siteClearanceResult").textContent="Choose a project and calculate an area.";
+        return;
+      }
+      renderSiteClearanceHistory(await request(`/api/projects/${projectId}/calculations`));
     }
     function showStatus(message, isError=false) {
       const el=$("statusMessage");
@@ -340,6 +396,11 @@
       select.innerHTML='<option value="">Choose project</option>'+projectRecords.map(project=>
         `<option value="${project.id}">${escapeHtml(project.name)} (G+${project.floors})</option>`).join("");
       if(projectRecords.some(project=>String(project.id)===previous)) select.value=previous;
+      const calculatorSelect=$("siteClearanceProject");
+      const calculatorPrevious=calculatorSelect.value;
+      calculatorSelect.innerHTML='<option value="">Choose project</option>'+projectRecords.map(project=>
+        `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+      if(projectRecords.some(project=>String(project.id)===calculatorPrevious)) calculatorSelect.value=calculatorPrevious;
     }
     function renderDrawingList(drawings) {
       drawingRecords=drawings;
@@ -590,7 +651,7 @@
     }
     async function deleteProject(id) {
       const project=projectRecords.find(record=>record.id===Number(id));
-      if(!project || !window.confirm(`Delete "${project.name}" and its saved takeoff data? Managed drawing uploads will also be removed.`)) return;
+      if(!project || !window.confirm(`Delete "${project.name}" and its saved takeoff and calculator data? Managed drawing uploads will also be removed.`)) return;
       try {
         const result=await request(`/api/projects/${id}`,{method:"DELETE"});
         if($("selectedProject").value===String(id)) {
@@ -600,6 +661,10 @@
           $("drawingAnalysis").textContent="No drawing selected.";
           activeViewer=null;
           $("drawingViewer").hidden=true;
+        }
+        if($("siteClearanceProject").value===String(id)) {
+          $("siteClearanceProject").value="";
+          await refreshSiteClearanceHistory("");
         }
         if($("projectId").value===String(id)) resetProjectForm();
         await refreshData();
@@ -653,6 +718,61 @@
     });
     $("projectSearch").addEventListener("input",renderProjectTable);
     $("statusFilter").addEventListener("change",renderProjectTable);
+    $("siteClearanceProject").addEventListener("change",event=>{
+      refreshSiteClearanceHistory(event.target.value).catch(error=>showStatus(error.message,true));
+    });
+    $("addSiteClearanceArea").addEventListener("click",addSiteClearanceArea);
+    $("siteClearanceAreas").addEventListener("click",event=>{
+      const button=event.target.closest("[data-remove-area]");
+      if(!button) return;
+      if($("siteClearanceAreas").querySelectorAll(".clearance-area").length===1) {
+        showStatus("At least one area is required for a site-clearance calculation.",true);
+        return;
+      }
+      button.closest(".clearance-area").remove();
+    });
+    $("siteClearanceHistory").addEventListener("click",event=>{
+      const button=event.target.closest("[data-load-calculation]");
+      const calculation=siteClearanceRecords.find(item=>item.id===Number(button?.dataset.loadCalculation));
+      if(calculation) $("siteClearanceResult").textContent=JSON.stringify(calculation.result_data,null,2);
+    });
+    $("siteClearanceForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const projectId=$("siteClearanceProject").value;
+      if(!projectId) { showStatus("Select a project for this calculation.",true); return; }
+      if(!$("siteClearanceForm").reportValidity()) return;
+      const payload={
+        wastage_percent:Number($("siteClearanceWastage").value),
+        areas:[...$("siteClearanceAreas").querySelectorAll(".clearance-area")].map(row=>({
+          name:row.querySelector("[data-area-name]").value.trim(),
+          floor_label:row.querySelector("[data-floor-label]").value.trim(),
+          room_label:row.querySelector("[data-room-label]").value.trim(),
+          length:Number(row.querySelector("[data-area-length]").value),
+          width:Number(row.querySelector("[data-area-width]").value),
+          quantity:Number(row.querySelector("[data-area-quantity]").value),
+          unit:row.querySelector("[data-area-unit]").value
+        }))
+      };
+      const button=$("calculateSiteClearance");
+      button.disabled=true;
+      button.textContent="Calculating…";
+      try {
+        const saved=await request(`/api/projects/${projectId}/calculators/site-clearance`,{
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+        });
+        $("siteClearanceResult").textContent=JSON.stringify(saved.result_data,null,2);
+        await refreshSiteClearanceHistory(projectId);
+        showStatus("Site-clearance calculation saved.");
+      } catch(error) {
+        showStatus(error.message,true);
+      } finally {
+        button.disabled=false;
+        button.textContent="Calculate and save";
+      }
+    });
+    $("siteClearanceAreas").addEventListener("input",event=>{
+      if(event.target.matches("[data-area-name]")) event.target.setCustomValidity(event.target.value.trim() ? "" : "Area name cannot be blank.");
+    });
     $("selectedProject").addEventListener("change",async()=>{
       const id=$("selectedProject").value;
       if(activeViewer && activeViewer.projectId!==Number(id)) {
@@ -812,6 +932,7 @@
       document.querySelectorAll(".nav a").forEach(item=>item.classList.remove("active"));
       link.classList.add("active");
     }));
+    addSiteClearanceArea();
     $("takeoffInput").value=JSON.stringify(sampleTakeoff,null,2);
     refreshData().catch(error=>showStatus(error.message,true));
   </script>
